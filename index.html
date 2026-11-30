@@ -254,7 +254,7 @@
 <!-- ============ АВТОРИЗАЦИЯ ============ -->
 <div class="login-bg screen active" id="scr-login">
   <div class="login-card">
-    <div class="login-logo">MainLand</div>
+    <div class="login-logo">Max</div>
     <h2 class="login-title">С каким номером телефона<br>хотите войти?</h2>
     <div class="phone-input-wrap">
       <span class="phone-flag">🇷🇺</span>
@@ -382,9 +382,8 @@
 <!-- ============ НАСТРОЙКИ ============ -->
 <div class="screen app" id="scr-settings">
   <div class="chat-header" style="cursor:default;">
-    <button class="back" onclick="openMain()">←</button>
     <div style="font-weight:700;flex:1;" data-i18n="settings">⚙️ Настройки</div>
-    <button class="header-btn" onclick="openMain()" title="Закрыть" style="margin-left:auto;">✕</button>
+    <button class="header-btn" onclick="openMain()" title="Закрыть">✕</button>
   </div>
   <div class="settings-body">
     <div class="set-section">
@@ -514,11 +513,14 @@
 
 <!-- ============ ПРОФИЛЬ ============ -->
 <div class="screen app" id="scr-profile">
-  <div class="chat-header" style="cursor:default;">
-    <button class="back" onclick="openMain()">←</button>
+  <div class="chat-header" style="cursor:default; position:relative;">
     <div style="font-weight:700;flex:1;" id="profile-header-title" data-i18n="profile">Профиль</div>
-    <button class="header-btn" onclick="openProfileSettings()" style="margin-left:auto;">⚙️</button>
+    <button class="header-btn" onclick="toggleProfileMenu(event)" title="Меню">⋯</button>
     <button class="header-btn" onclick="openMain()" title="Закрыть">✕</button>
+    <div class="profile-menu" id="profile-menu">
+      <button onclick="closeProfileMenu();openProfileSettings()">⚙️ <span data-i18n="chat_settings">Настройки чата</span></button>
+      <button class="danger" onclick="closeProfileMenu();doLogout()">↪ <span data-i18n="logout">Выйти</span></button>
+    </div>
   </div>
   <div class="profile-card" id="profile-card"></div>
   <div id="convo-settings" class="convo-settings" style="display:none"></div>
