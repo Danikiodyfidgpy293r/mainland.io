@@ -294,7 +294,7 @@ let regState={}, currentChatId=null, currentOtherId=null, currentConvo=null, cur
 
 /* ---------- Утилиты ---------- */
 const $=id=>document.getElementById(id);
-function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));$(id).classList.add('active');}
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));$(id).classList.add('active');const loggedIn = !!DB.session;document.body.classList.toggle('app-ready', loggedIn);if (!loggedIn) document.body.classList.remove('chat-open');}
 function err(id,msg){const e=$(id);if(e)e.textContent=msg;}
 function isEmail(v){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);}
 function isPhone(v){return /^\+?[0-9\s\-()]{10,16}$/.test(v);}
@@ -463,7 +463,10 @@ async function doLogout(){
   DB.session=null;
   localStorage.removeItem('ml_session_fallback');
   await DB.flush();
-  Crypto.clearAll();sessionKey=null;$('login-pass').value='';showScreen('scr-login');
+  Crypto.clearAll();sessionKey=null;$('login-pass').value='';
+  document.body.classList.remove('app-ready');
+  document.body.classList.remove('chat-open');
+  showScreen('scr-login');
 }
 function deleteAccount(){
   const reason=prompt(t('del_reason_prompt'));
@@ -475,9 +478,11 @@ function deleteAccount(){
 }
 async function enterApp(){
   const u=me();if(!u||u.deleted)return doLogout();
-  $('drawer-nick').textContent='@'+u.nick;if('Notification' in window&&Notification.permission==='default')Notification.requestPermission();
-  ensureSupportChat();ensureSavedChat();await DB.flush();await processScheduled();applyTheme();applyMute();applyFontSize();applyWallpaper();setLanguage(DB.language);
-  document.body.classList.add('app-ready');
+  $('drawer-nick').textContent='@'+u.nick;
+  if('Notification' in window&&Notification.permission==='default')Notification.requestPermission();
+  ensureSupportChat();ensureSavedChat();await DB.flush();await processScheduled();
+  applyTheme();applyMute();applyFontSize();applyWallpaper();setLanguage(DB.language);
+  document.body.classList.add('app-ready');   // <-- каркас включён
   openMain();startTimers();
 }
 
@@ -1544,13 +1549,17 @@ function findInChat(){ closeLightbox(); }
 
 /* ---------- Resize desktop <-> mobile ---------- */
 window.addEventListener('resize', () => {
-  if (!DB.session) return;
+  if (!DB.session) {
+    document.body.classList.remove('app-ready', 'chat-open');
+    return;
+  }
   if (isDesktop()) {
     document.body.classList.add('app-ready');
     if (currentChatId) document.body.classList.add('chat-open');
     else document.body.classList.remove('chat-open');
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   } else {
+    document.body.classList.remove('app-ready');
     if (currentChatId) showScreen('scr-chat');
     else showScreen('scr-main');
   }
@@ -1565,6 +1574,7 @@ window.addEventListener('resize', () => {
     await initEncryption(me()?.pass || '');
     await enterApp();
   } else {
+    document.body.classList.remove('app-ready');
     showScreen('scr-login');
   }
 })();
