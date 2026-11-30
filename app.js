@@ -1,7 +1,12 @@
 let currentLbChatId = null;
-const isDesktop = () => window.matchMedia('(min-width: 900px)').matches;
+
 /* ============================================================
-   I18N (Локализация)
+   DESKTOP HELPER
+   ============================================================ */
+const isDesktop = () => window.matchMedia('(min-width: 900px)').matches;
+
+/* ============================================================
+   I18N
    ============================================================ */
 const TRANSLATIONS = {
   ru: {
@@ -29,48 +34,43 @@ const TRANSLATIONS = {
     restore_acc:"Восстановление аккаунта", restore_note:"Подтвердите владение аккаунтом кодом.", get_code:"Получить код", new_pass_8:"Новый пароль (от 8 символов)",
     support_private:"Обращения видны только вам.", recovery_code:"Демо-код восстановления: ", recovery_encrypted_block:"Сброс остановлен: в локальных данных есть зашифрованные сообщения. Без прежнего пароля или серверного ключа восстановления они станут недоступны.", cannot_send_deleted:"Нельзя отправить сообщение удалённому аккаунту.", send_to_support:"Отправить в чат поддержки", go_to_support:"Перейти в чат поддержки",
     caption:"Подпись к медиа (необязательно)", no_caption:"Без подписи", qr:"QR-код",
-    
-    hidden_privacy: "скрыто настройками приватности", last_seen: "был(а) в сети",
-    sms_simulation: "СИМУЛЯЦИЯ SMS/EMAIL API", sent_to: "успешно отправлен на",
-    real_phone_err: "Введите реальный номер телефона (например, +7 999 123-45-67) или email.",
-    contact_deleted: "Этот контакт принадлежал удалённому аккаунту.", contact_exists: "Этот контакт уже зарегистрирован.",
-    invalid_code: "Неверный код.", nick_err: "Ник: мин. 3 символа, латиница/цифры/_/.", nick_taken: "Этот никнейм занят.",
-    name_req: "Укажите имя.", pass_short: "Пароль короче 6 символов.", pass_mismatch: "Пароли не совпадают.",
-    contact_req: "Контакт не указан.", login_pass_req: "Введите логин и пароль.", invalid_login: "Неверный логин или пароль.",
-    acc_deleted: "Аккаунт был удалён.", reason: "Причина", no_reason: "не указана", can_restore: "Можно восстановить", days: "дн.",
-    restore_q: "Восстановить?", acc_deleted_long: "Аккаунт удалён более 5 дней назад.",
-    del_reason_prompt: "Укажите причину удаления — она будет видна другим пользователям:", reason_req: "Причина не указана — удаление отменено.",
-    del_acc_confirm: "Удалить аккаунт?\n\nВ течение 5 дней его можно восстановить, войдя снова.", acc_deleted_alert: "Аккаунт удалён.",
-    support_welcome: "Это ваш личный чат поддержки. Опишите проблему или пожелание.", describe_problem: "Опишите проблему...",
-    msg_deleted: "Сообщение удалено", attachments: "влож.", video: "Видео", photo: "Фото", document: "Документ", download: "Скачать",
-    first_msg: "Напишите первое сообщение 👋", edited: "изменено", forwarded: "Пересланное", user: "Пользователь", you: "Вы",
-    schedule_prompt: "Когда отправить? YYYY-MM-DD HH:MM", future_date: "Укажите будущую дату.", enter_msg: "Введите сообщение.",
-    scheduled: "Запланировано", will_be_sent: "Будет отправлено", scan_to_find: "Отсканируйте, чтобы найти", nick_copied: "Ник скопирован: ", copy_nick: "Скопируйте ник:",
-    cannot_send: "Невозможно отправить.", no_record_support: "Запись не поддерживается.", no_mic: "Нет доступа к микрофону (нужен HTTPS).", no_cam: "Нет доступа к камере (нужен HTTPS).",
-    del_all_note: "Можно удалить у всех (прошло меньше 5 минут).", del_me_note: "Прошло больше 5 минут — можно удалить только у себя.",
-    too_late_delete: "Прошло больше 5 минут — «удалить у всех» уже нельзя. Удалено только у вас.", edit_msg: "Изменить сообщение:", edit_expired: "Редактировать можно только 5 минут.",
-    forward_unavailable: "Пересылка доступна в полной версии", file_too_big: "Файл больше 25 МБ: ", other_unavailable: "Доступно в полной версии.",
-    no_media: "Медиа пока нет", no_voice: "Голосовых пока нет", no_files: "Файлов пока нет", no_links: "Ссылок пока нет",
-    group_channel: "Группа / канал", acc_created: "Аккаунт создан: ", saved: "Профиль сохранён", cur_pass_wrong: "Текущий пароль неверен.",
-    pass_changed: "Пароль изменён", invalid_contact: "Введите корректный контакт.", confirm_code: "Подтвердить код", contact_changed: "Контакт изменён",
-    user_not_found: "Пользователь не найден.", get_code_first: "Сначала запросите код.", too_many_attempts: "Превышено число попыток.",
-    pass_8: "Пароль должен быть от 8 символов.", pass_changed_login: "Пароль изменён. Войдите с новым паролем.", ticket_sent: "Обращение отправлено в чат поддержки.",
-    search_contacts: "Поиск по контактам...", nothing_found: "Ничего не найдено", groups_channels: "Группы и каналы", channel: "канал", group: "группа",
-    open: "Открыть", people: "Люди", write: "Написать", add: "Добавить", no_contacts: "Контактов пока нет.<br>Найдите людей во вкладке «Поиск».",
-    no_chats: "Чатов пока нет.<br>Найдите людей или создайте группу!", deleted_acc: "🚫 аккаунт удалён", online: "онлайн",
-    videocircle: "Видеосообщение", channel_only_owner: "Только владелец канала может писать", members: "участников", subscribers: "подписчиков",
-    title_err: "Введите название (мин. 2 символа).", channel_created: "Канал создан", group_created: "Группа создана", private: "приватный", public: "публичный",
-    pick_contact: "Отправить контакт", no_contacts_to_send: "У вас пока нет контактов.<br>Добавьте кого-нибудь в разделе «Поиск».",
-    send_geo: "Отправить геолокацию", geo_hint: "Введите координаты (Широта, Долгота) или ссылку на карту.",
-    geo_lat: "Широта (например, 55.7558)", geo_lon: "Долгота (например, 37.6173)", detect_geo: "📍 Определить мое местоположение",
-    geo_location: "Местоположение", geo_coords: "Координаты: ", geo_click_map: "Нажмите, чтобы открыть на карте",
-    contact_sent: "Контакт", click_to_write: "Нажмите, чтобы написать",
-    chat_settings: "Настройки чата", encrypt_all: "🔒 Шифровать всё", encrypt_note: "Если выключено, вы можете включить шифрование отдельно для конкретных чатов в их профиле.", encrypt_this_chat: "🔐 Шифровать этот чат",
-    all_chats: "Все", new_chats: "Новые", channels_tab: "Каналы",
-    login_title: "С каким номером телефона<br>хотите войти?",
-    login_hint: "Для входа нужен номер страны из списка — нажмите на флаг, чтобы выбрать",
-    login_qr: "Войти по QR-коду",
-    login_footer: 'Нажимая «Продолжить», вы принимаете <b>политику конфиденциальности</b>, <b>пользовательское соглашение</b> и <b>правила персональных рекомендаций</b>'
+    hidden_privacy:"скрыто настройками приватности", last_seen:"был(а) в сети",
+    sms_simulation:"СИМУЛЯЦИЯ SMS/EMAIL API", sent_to:"успешно отправлен на",
+    real_phone_err:"Введите реальный номер телефона (например, +7 999 123-45-67) или email.",
+    contact_deleted:"Этот контакт принадлежал удалённому аккаунту.", contact_exists:"Этот контакт уже зарегистрирован.",
+    invalid_code:"Неверный код.", nick_err:"Ник: мин. 3 символа, латиница/цифры/_/.", nick_taken:"Этот никнейм занят.",
+    name_req:"Укажите имя.", pass_short:"Пароль короче 6 символов.", pass_mismatch:"Пароли не совпадают.",
+    contact_req:"Контакт не указан.", login_pass_req:"Введите логин и пароль.", invalid_login:"Неверный логин или пароль.",
+    acc_deleted:"Аккаунт был удалён.", reason:"Причина", no_reason:"не указана", can_restore:"Можно восстановить", days:"дн.",
+    restore_q:"Восстановить?", acc_deleted_long:"Аккаунт удалён более 5 дней назад.",
+    del_reason_prompt:"Укажите причину удаления — она будет видна другим пользователям:", reason_req:"Причина не указана — удаление отменено.",
+    del_acc_confirm:"Удалить аккаунт?\n\nВ течение 5 дней его можно восстановить, войдя снова.", acc_deleted_alert:"Аккаунт удалён.",
+    support_welcome:"Это ваш личный чат поддержки. Опишите проблему или пожелание.", describe_problem:"Опишите проблему...",
+    msg_deleted:"Сообщение удалено", attachments:"влож.", video:"Видео", photo:"Фото", document:"Документ", download:"Скачать",
+    first_msg:"Напишите первое сообщение 👋", edited:"изменено", forwarded:"Пересланное", user:"Пользователь", you:"Вы",
+    schedule_prompt:"Когда отправить? YYYY-MM-DD HH:MM", future_date:"Укажите будущую дату.", enter_msg:"Введите сообщение.",
+    scheduled:"Запланировано", will_be_sent:"Будет отправлено", scan_to_find:"Отсканируйте, чтобы найти", nick_copied:"Ник скопирован: ", copy_nick:"Скопируйте ник:",
+    cannot_send:"Невозможно отправить.", no_record_support:"Запись не поддерживается.", no_mic:"Нет доступа к микрофону (нужен HTTPS).", no_cam:"Нет доступа к камере (нужен HTTPS).",
+    del_all_note:"Можно удалить у всех (прошло меньше 5 минут).", del_me_note:"Прошло больше 5 минут — можно удалить только у себя.",
+    too_late_delete:"Прошло больше 5 минут — «удалить у всех» уже нельзя. Удалено только у вас.", edit_msg:"Изменить сообщение:", edit_expired:"Редактировать можно только 5 минут.",
+    forward_unavailable:"Пересылка доступна в полной версии", file_too_big:"Файл больше 25 МБ: ", other_unavailable:"Доступно в полной версии.",
+    no_media:"Медиа пока нет", no_voice:"Голосовых пока нет", no_files:"Файлов пока нет", no_links:"Ссылок пока нет",
+    group_channel:"Группа / канал", acc_created:"Аккаунт создан: ", saved:"Профиль сохранён", cur_pass_wrong:"Текущий пароль неверен.",
+    pass_changed:"Пароль изменён", invalid_contact:"Введите корректный контакт.", confirm_code:"Подтвердить код", contact_changed:"Контакт изменён",
+    user_not_found:"Пользователь не найден.", get_code_first:"Сначала запросите код.", too_many_attempts:"Превышено число попыток.",
+    pass_8:"Пароль должен быть от 8 символов.", pass_changed_login:"Пароль изменён. Войдите с новым паролем.", ticket_sent:"Обращение отправлено в чат поддержки.",
+    search_contacts:"Поиск по контактам...", nothing_found:"Ничего не найдено", groups_channels:"Группы и каналы", channel:"канал", group:"группа",
+    open:"Открыть", people:"Люди", write:"Написать", add:"Добавить", no_contacts:"Контактов пока нет.<br>Найдите людей во вкладке «Поиск».",
+    no_chats:"Чатов пока нет.<br>Найдите людей или создайте группу!", deleted_acc:"🚫 аккаунт удалён", online:"онлайн",
+    videocircle:"Видеосообщение", channel_only_owner:"Только владелец канала может писать", members:"участников", subscribers:"подписчиков",
+    title_err:"Введите название (мин. 2 символа).", channel_created:"Канал создан", group_created:"Группа создана", private:"приватный", public:"публичный",
+    pick_contact:"Отправить контакт", no_contacts_to_send:"У вас пока нет контактов.<br>Добавьте кого-нибудь в разделе «Поиск».",
+    send_geo:"Отправить геолокацию", geo_hint:"Введите координаты (Широта, Долгота) или ссылку на карту.",
+    geo_lat:"Широта (например, 55.7558)", geo_lon:"Долгота (например, 37.6173)", detect_geo:"📍 Определить мое местоположение",
+    geo_location:"Местоположение", geo_coords:"Координаты: ", geo_click_map:"Нажмите, чтобы открыть на карте",
+    contact_sent:"Контакт", click_to_write:"Нажмите, чтобы написать",
+    chat_settings:"Настройки чата", encrypt_all:"🔒 Шифровать всё", encrypt_note:"Если выключено, вы можете включить шифрование отдельно для конкретных чатов в их профиле.", encrypt_this_chat:"🔐 Шифровать этот чат",
+    saved_notes:"Избранное", saved_notes_sub:"Заметки для себя", save_to_saved:"Сохранить в Избранное", qr_title:"QR-код", copy_my_nick:"📋 Скопировать ник", my_qr:"🔳 Мой QR-код"
   },
   en: {
     welcome_back:"Welcome back!", login:"Log in", phone_or_email:"Phone number or email", password:"Password", login_btn:"Log in", forgot_pass:"Forgot password?", no_account:"No account?", register:"Register",
@@ -97,50 +97,43 @@ const TRANSLATIONS = {
     restore_acc:"Account recovery", restore_note:"Confirm account ownership with a code.", get_code:"Get code", new_pass_8:"New password (min. 8 chars)",
     support_private:"Tickets are visible only to you.", recovery_code:"Demo recovery code: ", recovery_encrypted_block:"Reset stopped: encrypted local messages exist. Without the previous password or a server recovery key, they would become inaccessible.", cannot_send_deleted:"Cannot message a deleted account.", send_to_support:"Send to support chat", go_to_support:"Go to support chat",
     caption:"Media caption (optional)", no_caption:"No caption", qr:"QR Code",
-    hidden_privacy: "hidden by privacy settings", last_seen: "last seen", sms_simulation: "SMS/EMAIL API SIMULATION", sent_to: "successfully sent to",
-    real_phone_err: "Enter a real phone number (e.g., +1 234 567-89-01) or email.", contact_deleted: "This contact belonged to a deleted account.",
-    contact_exists: "This contact is already registered.", invalid_code: "Invalid code.", nick_err: "Nick: min 3 chars, latin/digits/_/.", nick_taken: "This nickname is taken.",
-    name_req: "Enter your name.", pass_short: "Password shorter than 6 chars.", pass_mismatch: "Passwords do not match.", contact_req: "Contact not specified.",
-    login_pass_req: "Enter login and password.", invalid_login: "Invalid login or password.", acc_deleted: "Account was deleted.",
-    reason: "Reason", no_reason: "not specified", can_restore: "Can be restored", days: "days", restore_q: "Restore?", acc_deleted_long: "Account deleted more than 5 days ago.",
-    del_reason_prompt: "Enter the reason for deletion — it will be visible to other users:", reason_req: "Reason not specified — deletion cancelled.",
-    del_acc_confirm: "Delete account?\n\nYou can restore it within 5 days by logging in again.", acc_deleted_alert: "Account deleted.",
-    support_welcome: "This is your personal support chat. Describe the problem or suggestion.", describe_problem: "Describe the problem...",
-    msg_deleted: "Message deleted", attachments: "att.", video: "Video", photo: "Photo", document: "Document", download: "Download",
-    first_msg: "Write the first message 👋", edited: "edited", forwarded: "Forwarded", user: "User", you: "You",
-    schedule_prompt: "When to send? YYYY-MM-DD HH:MM", future_date: "Specify a future date.", enter_msg: "Enter a message.",
-    scheduled: "Scheduled", will_be_sent: "Will be sent", scan_to_find: "Scan to find", nick_copied: "Nick copied: ", copy_nick: "Copy nick:",
-    cannot_send: "Cannot send.", no_record_support: "Recording not supported.", no_mic: "No microphone access (HTTPS required).", no_cam: "No camera access (HTTPS required).",
-    del_all_note: "Can delete for everyone (less than 5 minutes passed).", del_me_note: "More than 5 minutes passed — can delete only for yourself.",
-    too_late_delete: "More than 5 minutes passed — 'delete for everyone' is no longer possible. Deleted only for you.", edit_msg: "Edit message:", edit_expired: "Can edit only within 5 minutes.",
-    forward_unavailable: "Forwarding available in full version", file_too_big: "File larger than 25 MB: ", other_unavailable: "Available in full version.",
-    no_media: "No media yet", no_voice: "No voice messages yet", no_files: "No files yet", no_links: "No links yet",
-    group_channel: "Group / Channel", acc_created: "Account created: ", saved: "Profile saved", cur_pass_wrong: "Current password is incorrect.",
-    pass_changed: "Password changed", invalid_contact: "Enter a valid contact.", confirm_code: "Confirm code", contact_changed: "Contact changed",
-    user_not_found: "User not found.", get_code_first: "Request code first.", too_many_attempts: "Too many attempts.",
-    pass_8: "Password must be at least 8 characters.", pass_changed_login: "Password changed. Log in with the new one.", ticket_sent: "Ticket sent to support chat.",
-    search_contacts: "Search contacts...", nothing_found: "Nothing found", groups_channels: "Groups & Channels", channel: "channel", group: "group",
-    open: "Open", people: "People", write: "Write", add: "Add", no_contacts: "No contacts yet.<br>Find people in the 'Search' tab.",
-    no_chats: "No chats yet.<br>Find people or create a group!", deleted_acc: "🚫 account deleted", online: "● online",
-    videocircle: "Video message", channel_only_owner: "Only channel owner can write", members: "members", subscribers: "subscribers",
-    title_err: "Enter a title (min 2 chars).", channel_created: "Channel created", group_created: "Group created", private: "private", public: "public",
-    pick_contact: "Send contact", no_contacts_to_send: "You have no contacts yet.<br>Add someone in the 'Search' tab.",
-    send_geo: "Send location", geo_hint: "Enter coordinates (Latitude, Longitude) or a map link.",
-    geo_lat: "Latitude (e.g., 40.7128)", geo_lon: "Longitude (e.g., -74.0060)", detect_geo: "📍 Detect my location",
-    geo_location: "Location", geo_coords: "Coordinates: ", geo_click_map: "Click to open on map",
-    contact_sent: "Contact", click_to_write: "Click to write",
-    chat_settings: "Chat settings", encrypt_all: "🔒 Encrypt all", encrypt_note: "If off, you can enable encryption for specific chats in their profile.", encrypt_this_chat: "🔐 Encrypt this chat",
-    all_chats: "All", new_chats: "New", channels_tab: "Channels",
-    login_title: "Which phone number<br>would you like to use to log in?",
-    login_hint: "To log in, you need a country code from the list — tap the flag to choose",
-    login_qr: "Log in with QR code",
-    login_footer: 'By clicking "Continue," you accept the <b>privacy policy</b>, <b>user agreement</b>, and <b>personal recommendation rules</b>'
+    hidden_privacy:"hidden by privacy settings", last_seen:"last seen", sms_simulation:"SMS/EMAIL API SIMULATION", sent_to:"successfully sent to",
+    real_phone_err:"Enter a real phone number (e.g., +1 234 567-89-01) or email.", contact_deleted:"This contact belonged to a deleted account.",
+    contact_exists:"This contact is already registered.", invalid_code:"Invalid code.", nick_err:"Nick: min 3 chars, latin/digits/_/.", nick_taken:"This nickname is taken.",
+    name_req:"Enter your name.", pass_short:"Password shorter than 6 chars.", pass_mismatch:"Passwords do not match.", contact_req:"Contact not specified.",
+    login_pass_req:"Enter login and password.", invalid_login:"Invalid login or password.", acc_deleted:"Account was deleted.",
+    reason:"Reason", no_reason:"not specified", can_restore:"Can be restored", days:"days", restore_q:"Restore?", acc_deleted_long:"Account deleted more than 5 days ago.",
+    del_reason_prompt:"Enter the reason for deletion — it will be visible to other users:", reason_req:"Reason not specified — deletion cancelled.",
+    del_acc_confirm:"Delete account?\n\nYou can restore it within 5 days by logging in again.", acc_deleted_alert:"Account deleted.",
+    support_welcome:"This is your personal support chat. Describe the problem or suggestion.", describe_problem:"Describe the problem...",
+    msg_deleted:"Message deleted", attachments:"att.", video:"Video", photo:"Photo", document:"Document", download:"Download",
+    first_msg:"Write the first message 👋", edited:"edited", forwarded:"Forwarded", user:"User", you:"You",
+    schedule_prompt:"When to send? YYYY-MM-DD HH:MM", future_date:"Specify a future date.", enter_msg:"Enter a message.",
+    scheduled:"Scheduled", will_be_sent:"Will be sent", scan_to_find:"Scan to find", nick_copied:"Nick copied: ", copy_nick:"Copy nick:",
+    cannot_send:"Cannot send.", no_record_support:"Recording not supported.", no_mic:"No microphone access (HTTPS required).", no_cam:"No camera access (HTTPS required).",
+    del_all_note:"Can delete for everyone (less than 5 minutes passed).", del_me_note:"More than 5 minutes passed — can delete only for yourself.",
+    too_late_delete:"More than 5 minutes passed — 'delete for everyone' is no longer possible. Deleted only for you.", edit_msg:"Edit message:", edit_expired:"Can edit only within 5 minutes.",
+    forward_unavailable:"Forwarding available in full version", file_too_big:"File larger than 25 MB: ", other_unavailable:"Available in full version.",
+    no_media:"No media yet", no_voice:"No voice messages yet", no_files:"No files yet", no_links:"No links yet",
+    group_channel:"Group / Channel", acc_created:"Account created: ", saved:"Profile saved", cur_pass_wrong:"Current password is incorrect.",
+    pass_changed:"Password changed", invalid_contact:"Enter a valid contact.", confirm_code:"Confirm code", contact_changed:"Contact changed",
+    user_not_found:"User not found.", get_code_first:"Request code first.", too_many_attempts:"Too many attempts.",
+    pass_8:"Password must be at least 8 characters.", pass_changed_login:"Password changed. Log in with the new one.", ticket_sent:"Ticket sent to support chat.",
+    search_contacts:"Search contacts...", nothing_found:"Nothing found", groups_channels:"Groups & Channels", channel:"channel", group:"group",
+    open:"Open", people:"People", write:"Write", add:"Add", no_contacts:"No contacts yet.<br>Find people in the 'Search' tab.",
+    no_chats:"No chats yet.<br>Find people or create a group!", deleted_acc:"🚫 account deleted", online:"● online",
+    videocircle:"Video message", channel_only_owner:"Only channel owner can write", members:"members", subscribers:"subscribers",
+    title_err:"Enter a title (min 2 chars).", channel_created:"Channel created", group_created:"Group created", private:"private", public:"public",
+    pick_contact:"Send contact", no_contacts_to_send:"You have no contacts yet.<br>Add someone in the 'Search' tab.",
+    send_geo:"Send location", geo_hint:"Enter coordinates (Latitude, Longitude) or a map link.",
+    geo_lat:"Latitude (e.g., 40.7128)", geo_lon:"Longitude (e.g., -74.0060)", detect_geo:"📍 Detect my location",
+    geo_location:"Location", geo_coords:"Coordinates: ", geo_click_map:"Click to open on map",
+    contact_sent:"Contact", click_to_write:"Click to write",
+    chat_settings:"Chat settings", encrypt_all:"🔒 Encrypt all", encrypt_note:"If off, you can enable encryption for specific chats in their profile.", encrypt_this_chat:"🔐 Encrypt this chat",
+    saved_notes:"Saved", saved_notes_sub:"Notes to self", save_to_saved:"Save to Saved", qr_title:"QR Code", copy_my_nick:"📋 Copy nick", my_qr:"🔳 My QR code"
   }
 };
 
-
-// All advertised languages receive a complete key set. Less common/help text falls back
-// to English instead of silently reverting the entire interface to Russian.
 const LOCALE_OVERRIDES = {
   es: {welcome_back:'¡Bienvenido de nuevo!',login:'Iniciar sesión',phone_or_email:'Teléfono o correo electrónico',password:'Contraseña',login_btn:'Entrar',forgot_pass:'¿Olvidaste tu contraseña?',no_account:'¿No tienes cuenta?',register:'Registrarse',my_profile:'👤 Mi perfil / QR',settings:'⚙️ Ajustes',support:'Soporte técnico',logout:'↪ Cerrar sesión',chats:'💬 Chats',contacts:'👥 Contactos',search:'🔍 Buscar',search_placeholder:'Buscar por usuario, nombre o teléfono...',create_group:'＋ Crear grupo',create_channel:'＋ Crear canal',msg_placeholder:'Mensaje...',cancel:'Cancelar',close:'Cerrar',create:'Crear',join:'Unirse',done:'Listo',send:'Enviar',profile:'👤 Perfil',about:'Acerca de mí',save_profile:'Guardar perfil',language:'🌐 Idioma',open_support:'Abrir soporte',write_ticket:'Enviar solicitud',media:'🖼 Multimedia',voice:'🎤 Voz',files:'📁 Archivos',links:'🔗 Enlaces',open_chat:'💬 Abrir chat',attach:'Adjuntar',location:'Mapa',other:'Otros',online:'en línea',no_chats:'Aún no hay chats.',no_contacts:'Aún no hay contactos.',scheduled:'Programado',saved:'Perfil guardado',ticket_sent:'Solicitud enviada al soporte',support_private:'Tus solicitudes solo son visibles para ti.'},
   fr: {welcome_back:'Bon retour !',login:'Connexion',phone_or_email:'Téléphone ou e-mail',password:'Mot de passe',login_btn:'Se connecter',forgot_pass:'Mot de passe oublié ?',no_account:'Pas de compte ?',register:'Créer un compte',my_profile:'👤 Mon profil / QR',settings:'⚙️ Paramètres',support:'Assistance technique',logout:'↪ Déconnexion',chats:'💬 Discussions',contacts:'👥 Contacts',search:'🔍 Recherche',search_placeholder:'Rechercher par pseudo, nom ou téléphone...',create_group:'＋ Créer un groupe',create_channel:'＋ Créer un canal',msg_placeholder:'Message...',cancel:'Annuler',close:'Fermer',create:'Créer',join:'Rejoindre',done:'Terminé',send:'Envoyer',profile:'👤 Profil',about:'À propos',save_profile:'Enregistrer le profil',language:'🌐 Langue',open_support:'Ouvrir le support',write_ticket:'Envoyer une demande',media:'🖼 Médias',voice:'🎤 Messages vocaux',files:'📁 Fichiers',links:'🔗 Liens',open_chat:'💬 Ouvrir la discussion',attach:'Joindre',location:'Carte',other:'Autre',online:'en ligne',no_chats:'Aucune discussion pour le moment.',no_contacts:'Aucun contact pour le moment.',scheduled:'Programmé',saved:'Profil enregistré',ticket_sent:'Demande envoyée au support',support_private:'Vos demandes ne sont visibles que par vous.'},
@@ -163,7 +156,7 @@ function setLanguage(lang) {
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   const dict = TRANSLATIONS[lang] || TRANSLATIONS['ru'];
-  
+
   document.querySelectorAll('[data-i18n]').forEach(el => {
     const key = el.getAttribute('data-i18n');
     if (dict[key]) {
@@ -171,7 +164,6 @@ function setLanguage(lang) {
       else el.textContent = dict[key];
     }
   });
-  
   document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
     const key = el.getAttribute('data-i18n-placeholder');
     if (dict[key]) el.placeholder = dict[key];
@@ -179,7 +171,7 @@ function setLanguage(lang) {
 
   const selLang = $('select-lang');
   if (selLang) selLang.value = lang;
-  
+
   DB.flush();
 }
 
@@ -244,7 +236,7 @@ const DB = {
   _saveQueue:new Set(), _debounce:null,
   async init(){
     if(this._cache.ready)return; await IDB.migrateFromLocalStorage(); const all=await IDB.kvAll(); const c=this._cache;
-    c.users=all['ml_users']||[]; c.convos=all['ml_convos']||[]; c.contacts=all['ml_contacts']||{}; c.activity=all['ml_activity']||{}; c.read=all['ml_read']||{}; c.typing=all['ml_typing']||{}; c.hiddenChats=all['ml_hiddenChats']||{}; c.encryptedChats=all['ml_encryptedChats']||{}; c.session=all['ml_session']||null; c.theme=all['ml_theme']||'light'; c.mute=all['ml_mute']||'0'; c.notif=all['ml_notif']||'0'; c.encryption=all['ml_encryption']||'0'; 
+    c.users=all['ml_users']||[]; c.convos=all['ml_convos']||[]; c.contacts=all['ml_contacts']||{}; c.activity=all['ml_activity']||{}; c.read=all['ml_read']||{}; c.typing=all['ml_typing']||{}; c.hiddenChats=all['ml_hiddenChats']||{}; c.encryptedChats=all['ml_encryptedChats']||{}; c.session=all['ml_session']||null; c.theme=all['ml_theme']||'light'; c.mute=all['ml_mute']||'0'; c.notif=all['ml_notif']||'0'; c.encryption=all['ml_encryption']||'0';
     c.fontSize=all['ml_fontSize']||'medium'; c.wallpaper=all['ml_wallpaper']||'default'; c.autoLoad=all['ml_autoLoad']||'wifi'; c.clickOpen=all['ml_clickOpen']||'1'; c.language=all['ml_language']||'ru';
     c.chats=await IDB.getAllChats(); c.ready=true;
   },
@@ -294,8 +286,9 @@ const Crypto=(()=>{
    Константы и состояние
    ============================================================ */
 const EMOJIS=['👍','❤️','😂','😮','😢','🔥','🎉','👏'];
-const ONLINE_MS=60000; const EDIT_MS=5*60*1000; const DELETE_ALL_MS=5*60*1000; const RESTORE_DAYS=5; const SUPPORT_ID_PREFIX='support:';
+const ONLINE_MS=60000; const EDIT_MS=5*60*1000; const DELETE_ALL_MS=5*60*1000; const RESTORE_DAYS=5; const SUPPORT_ID_PREFIX='support:'; const SAVED_PREFIX='saved:';
 function supportChatId(){return SUPPORT_ID_PREFIX+(DB.session||'guest');}
+function savedChatId(){return SAVED_PREFIX+(DB.session||'guest');}
 
 let regState={}, currentChatId=null, currentOtherId=null, currentConvo=null, currentTab='chats', knownMsgIds=new Set(), newMessagesBoundary=0, replyTarget=null, forwardTarget=null, deleteTargetId=null, profileMediaCat='media', chosenMedia=[], forgotCode=null, forgotAttempts=0, forgotContact=null, forgotCodeAt=0, sessionKey=null, encryptEnabled=false, contactCodeState=null, incomingTimer=null, newConvoKind='group', joinTargetId=null, currentLbMedia=null, currentLbMsgId=null, currentLbAttachments=null, currentLbIndex=0;
 
@@ -363,10 +356,10 @@ function playNotifSound(){if(DB.mute==='1')return;try{audioCtx=audioCtx||new (wi
 /* ---------- Непрочитанные ---------- */
 function markRead(cid){const r=DB.read;(r[DB.session]=r[DB.session]||{})[cid]=Date.now();DB.read=r;}
 function myHidden(){return DB.hiddenChats[DB.session]||[];}
-function amIParticipant(cid){if(cid===supportChatId())return true;if(cid.includes(DB.session))return true;const c=DB.convos.find(x=>x.id===cid);return !!(c&&c.members.includes(DB.session));}
+function amIParticipant(cid){if(cid===supportChatId()||cid===savedChatId())return true;if(cid.includes(DB.session))return true;const c=DB.convos.find(x=>x.id===cid);return !!(c&&c.members.includes(DB.session));}
 function unreadCount(cid,msgs){if(myHidden().includes(cid))return 0;const since=(DB.read[DB.session]||{})[cid]||0;return msgs.filter(m=>m.from!==DB.session&&m.ts>since&&!m.deletedForAll&&!(m.deletedFor||[]).includes(DB.session)).length;}
-function totalUnread(){let n=0;for(const [cid,msgs] of Object.entries(DB.chats))if(amIParticipant(cid))n+=unreadCount(cid,msgs);return n;}
-function updateTabBadge(){const n=totalUnread();const b=$('tab-badge');b.textContent=n>99?'99+':n;b.style.display=n>0?'inline-block':'none';}
+function totalUnread(){let n=0;for(const [cid,msgs] of Object.entries(DB.chats))if(amIParticipant(cid)&&cid!==savedChatId())n+=unreadCount(cid,msgs);return n;}
+function updateTabBadge(){const n=totalUnread();const b=$('tab-badge');if(!b)return;b.textContent=n>99?'99+':n;b.style.display=n>0?'inline-block':'none';}
 function unhideChat(cid){const h=DB.hiddenChats;if((h[DB.session]||[]).includes(cid)){h[DB.session]=h[DB.session].filter(x=>x!==cid);DB.hiddenChats=h;}}
 
 /* ---------- Активность ---------- */
@@ -374,8 +367,9 @@ function ping(){if(!DB.session)return;const a=DB.activity;a[DB.session]=Date.now
 function isOnline(uid){return !isDeleted(uid)&&(DB.activity[uid]||0)>Date.now()-ONLINE_MS;}
 function lastSeenText(uid){if(!lastSeenVisible(DB.session,uid))return t('hidden_privacy');if(isOnline(uid))return 'online';const ts=DB.activity[uid]||(DB.users.find(u=>u.id===uid)||{}).created||Date.now();return t('last_seen')+' '+new Date(ts).toLocaleString(DB.language||'ru',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});}
 
-/* ---------- Поддержка ---------- */
-function chatBelongsToUser(cid,uid){if(cid===SUPPORT_ID_PREFIX+uid||String(cid).split('|').includes(uid))return true;const c=DB.convos.find(x=>x.id===cid);return !!(c&&Array.isArray(c.members)&&c.members.includes(uid));}
+/* ---------- Поддержка и Избранное ---------- */
+function chatBelongsToUser(cid,uid){if(cid===SUPPORT_ID_PREFIX+uid||cid===SAVED_PREFIX+uid||String(cid).split('|').includes(uid))return true;const c=DB.convos.find(x=>x.id===cid);return !!(c&&Array.isArray(c.members)&&c.members.includes(uid));}
+
 function ensureSupportChat(){
   if(!DB.session)return;
   if(!DB.users.some(u=>u.id==='support')){
@@ -384,6 +378,22 @@ function ensureSupportChat(){
   const chats=DB.chats;
   if(!chats[supportChatId()]){
     chats[supportChatId()]=[{id:'m'+Date.now(),from:'support',system:true,text:t('support_welcome'),ts:Date.now(),reactions:{}}];
+    DB.chats=chats;
+  }
+}
+
+function ensureSavedChat(){
+  if(!DB.session)return;
+  if(!DB.users.some(u=>u.id==='saved')){
+    DB.users=[...DB.users,{id:'saved',nick:'saved',name:t('saved_notes'),contact:'saved@mainland',pass:'',created:Date.now(),system:true}];
+  }
+  const chats=DB.chats;
+  if(!chats[savedChatId()]){
+    chats[savedChatId()]=[{
+      id:'m'+Date.now(),from:'saved',system:true,
+      text:'Здесь вы можете хранить заметки, ссылки и файлы для себя.',
+      ts:Date.now(),reactions:{}
+    }];
     DB.chats=chats;
   }
 }
@@ -407,22 +417,18 @@ function msgPreview(m){
 }
 
 /* ============================================================
-   ВХОД / РЕГИСТРАЦИЯ (Строгая валидация телефона)
+   ВХОД / РЕГИСТРАЦИЯ
    ============================================================ */
 function sendCode(){
   const raw=$('reg-id').value.trim();err('reg1-err','');
-  
   if(!isEmail(raw) && !isPhone(raw)) {
     return err('reg1-err', t('real_phone_err'));
   }
-  
   const v=normContact(raw);const exist=DB.users.find(u=>normContact(u.contact).toLowerCase()===v.toLowerCase());
   if(exist&&exist.deleted)return err('reg1-err',t('contact_deleted'));
   if(exist)return err('reg1-err',t('contact_exists'));
-  
   regState={contact:v,code:String(Math.floor(100000+Math.random()*900000))};
   $('reg-dest').textContent=v;$('demo-code').textContent=regState.code;$('reg-code').value='';err('reg2-err','');showScreen('scr-reg-step2');
-  
   setTimeout(() => {
     alert(`[${t('sms_simulation')}]\n${t('code')} ${regState.code}\n\n${t('sent_to')} ${v}`);
   }, 300);
@@ -470,7 +476,7 @@ function deleteAccount(){
 async function enterApp(){
   const u=me();if(!u||u.deleted)return doLogout();
   $('drawer-nick').textContent='@'+u.nick;if('Notification' in window&&Notification.permission==='default')Notification.requestPermission();
-   ensureSupportChat();await DB.flush();await processScheduled();applyTheme();applyMute();applyFontSize();applyWallpaper();setLanguage(DB.language);
+  ensureSupportChat();ensureSavedChat();await DB.flush();await processScheduled();applyTheme();applyMute();applyFontSize();applyWallpaper();setLanguage(DB.language);
   document.body.classList.add('app-ready');
   openMain();startTimers();
 }
@@ -491,7 +497,7 @@ function openMain(){
 function switchTab(tab){
   currentTab=tab;
   document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
-  const tabEl = $('tab-'+tab); if(tabEl) tabEl.classList.add('active');
+  const tabEl=$('tab-'+tab); if(tabEl) tabEl.classList.add('active');
   document.querySelectorAll('.rail-btn[data-view]').forEach(b=>{
     b.classList.toggle('active', b.getAttribute('data-view')===tab);
   });
@@ -502,13 +508,14 @@ function switchTab(tab){
 }
 function statusBadge(uid){
   if(uid==='support')return `<div class="sub">${t('support_private')}</div>`;
+  if(uid==='saved')return `<div class="sub">${t('saved_notes_sub')}</div>`;
   if(isDeleted(uid))return `<div class="sub deleted">${t('deleted_acc')}</div>`;
   return isOnline(uid)?`<div class="sub onl">${t('online')}</div>`:`<div class="sub">${esc(lastSeenText(uid))}</div>`;
 }
 function renderList(){
   const q=$('search-input').value.trim().toLowerCase();const list=$('list');let html='';
   if(currentTab==='search'){
-    const found=DB.users.filter(u=>u.id!==DB.session&&u.id!=='support'&&canFindMe(u)&&(!q||u.nick.toLowerCase().includes(q)||u.name.toLowerCase().includes(q)||normContact(u.contact).toLowerCase().includes(q)));
+    const found=DB.users.filter(u=>u.id!==DB.session&&u.id!=='support'&&u.id!=='saved'&&canFindMe(u)&&(!q||u.nick.toLowerCase().includes(q)||u.name.toLowerCase().includes(q)||normContact(u.contact).toLowerCase().includes(q)));
     const foundConvos=DB.convos.filter(c=>!c.hidden&&(!q||c.title.toLowerCase().includes(q)));
     if(!found.length&&!foundConvos.length){list.innerHTML=`<div class="empty">${t('nothing_found')}</div>`;return;}
     if(foundConvos.length){
@@ -526,16 +533,26 @@ function renderList(){
     html=contacts.map(u=>`<div class="item" onclick="openProfile('${u.id}')"><div class="avatar ${u.deleted?'deleted':''}">${avatarHTML(u)}<div class="dot ${isOnline(u.id)?'on':''}"></div></div><div class="info"><div class="name">${esc(u.name)}</div>${statusBadge(u.id)}</div>${u.deleted?'':`<div class="action" onclick="event.stopPropagation();openChat('${u.id}')">${t('write')} →</div>`}</div>`).join('');
   }
   if(currentTab==='chats'){
-    const entries=[];ensureSupportChat();const sMsgs=DB.chats[supportChatId()]||[];if(sMsgs.length)entries.push({cid:supportChatId(),kind:'support',msgs:sMsgs,last:sMsgs[sMsgs.length-1]});
+    const entries=[];ensureSupportChat();ensureSavedChat();
+    const sMsgs=DB.chats[supportChatId()]||[];if(sMsgs.length)entries.push({cid:supportChatId(),kind:'support',msgs:sMsgs,last:sMsgs[sMsgs.length-1]});
+    const svMsgs=DB.chats[savedChatId()]||[];if(svMsgs.length)entries.push({cid:savedChatId(),kind:'saved',msgs:svMsgs,last:svMsgs[svMsgs.length-1]});
     for(const [cid,msgs] of Object.entries(DB.chats)){
-      if(cid===supportChatId())continue;if(!amIParticipant(cid)||myHidden().includes(cid)||!msgs.length)continue;
+      if(cid===supportChatId()||cid===savedChatId())continue;if(!amIParticipant(cid)||myHidden().includes(cid)||!msgs.length)continue;
       if(cid.includes('|')){const otherId=cid.split('|').find(x=>x!==DB.session);const u=DB.users.find(x=>x.id===otherId);if(u)entries.push({cid,kind:'user',u,msgs,last:msgs[msgs.length-1]});}
       else{const c=DB.convos.find(x=>x.id===cid);if(c&&c.members.includes(DB.session))entries.push({cid,kind:c.kind,convo:c,msgs,last:msgs[msgs.length-1]});}
     }
-    const filtered=entries.filter(c=>{if(!q)return true;if(c.kind==='support')return 'техподдержка'.includes(q);if(c.u)return c.u.nick.toLowerCase().includes(q)||c.u.name.toLowerCase().includes(q);return c.convo.title.toLowerCase().includes(q);}).sort((a,b)=>{if(a.kind==='support')return -1;if(b.kind==='support')return 1;return b.last.ts-a.last.ts;});
+    const filtered=entries.filter(c=>{if(!q)return true;if(c.kind==='support')return 'техподдержка'.includes(q);if(c.kind==='saved')return 'избранное'.includes(q);if(c.u)return c.u.nick.toLowerCase().includes(q)||c.u.name.toLowerCase().includes(q);return c.convo.title.toLowerCase().includes(q);}).sort((a,b)=>{if(a.kind==='support')return -1;if(b.kind==='support')return 1;if(a.kind==='saved')return -1;if(b.kind==='saved')return 1;return b.last.ts-a.last.ts;});
     if(!filtered.length){list.innerHTML=`<div class="empty">${t('no_chats')}</div>`;return;}
     html=filtered.map(c=>{
       if(c.kind==='support'){const un=unreadCount(c.cid,c.msgs);return `<div class="item ${un?'unread':''}" onclick="openSupport()"><div class="avatar sq" style="background:#2ecc71;">🛟</div><div class="info"><div class="name">${t('support')}</div><div class="sub">${msgPreview(c.last)}</div></div>${un?`<div class="unread-badge">${un}</div>`:''}</div>`;}
+      if(c.kind==='saved'){
+        const un=unreadCount(c.cid,c.msgs);
+        return `<div class="item ${un?'unread':''}" onclick="openSaved()">
+          <div class="avatar sq" style="background:linear-gradient(135deg,#f5a623,#ff7b3d);">⭐</div>
+          <div class="info"><div class="name">${t('saved_notes')}</div><div class="sub">${msgPreview(c.last)}</div></div>
+          ${un?`<div class="unread-badge">${un}</div>`:''}
+        </div>`;
+      }
       const un=unreadCount(c.cid,c.msgs);
       if(c.kind==='user'){
         const u=c.u;let preview,subCls='';if(u.deleted){preview=t('deleted_acc');subCls='deleted';}else{preview=msgPreview(c.last);if(c.last.replyTo)preview='↩ '+preview;}
@@ -583,14 +600,9 @@ function openConvoChat(cid){
   $('chat-avatar').classList.remove('deleted');$('chat-avatar').classList.add('sq');$('chat-dot').style.display='none';
   $('chat-avatar-inner').innerHTML=convoAvatarHTML(convo);$('chat-name').textContent=convo.title;updateConvoHeader();
   const inp=$('msg-input');if(!canPostHere()){inp.disabled=true;inp.placeholder=t('channel_only_owner');}else{inp.disabled=false;inp.placeholder=t('msg_placeholder');}
-   if (isDesktop()) {
-    document.body.classList.add('chat-open');
-    renderMessages();
-  } else {
-    showScreen('scr-chat');
-    renderMessages();
-  }
-   updateTabBadge();
+  if (isDesktop()) { document.body.classList.add('chat-open'); renderMessages(); }
+  else { showScreen('scr-chat'); renderMessages(); }
+  updateTabBadge();
 }
 function updateConvoHeader(){
   if(!currentConvo)return;const c=currentConvo;const n=c.members.length;const onlineN=c.members.filter(id=>isOnline(id)).length;
@@ -598,38 +610,41 @@ function updateConvoHeader(){
   $('chat-sub').style.color='var(--muted)';
 }
 function canPostHere(){
-  if(currentChatId===supportChatId())return true;if(!currentConvo)return !isDeleted(currentOtherId);
+  if(currentChatId===supportChatId()||currentChatId===savedChatId())return true;
+  if(!currentConvo)return !isDeleted(currentOtherId);
   const st=currentConvo.settings||{};const admin=currentConvo.ownerId===DB.session||(st.admins||[]).includes(DB.session);if(st.whoCanPost==='admins'&&!admin)return false;if(currentConvo.kind==='channel'&&!admin)return false;return true;
 }
 function chatIdWith(otherId){return [DB.session,otherId].sort().join('|');}
 function openChat(otherId){
   if(otherId==='support')return openSupport();
+  if(otherId==='saved')return openSaved();
   currentOtherId=otherId;currentConvo=null;currentChatId=chatIdWith(otherId);newMessagesBoundary=(DB.read[DB.session]||{})[currentChatId]||0;unhideChat(currentChatId);markRead(currentChatId);
   const u=DB.users.find(x=>x.id===otherId);if(!u)return;$('chat-name').textContent=u.name;updateChatHeader();cancelReply();
   const inp=$('msg-input');if(u.deleted){inp.disabled=true;inp.placeholder=t('cannot_send_deleted');}else{inp.disabled=false;inp.placeholder=t('msg_placeholder');}
-  if (isDesktop()) {
-    document.body.classList.add('chat-open');
-    renderMessages();
-  } else {
-    showScreen('scr-chat');
-    renderMessages();
-  }
+  if (isDesktop()) { document.body.classList.add('chat-open'); renderMessages(); }
+  else { showScreen('scr-chat'); renderMessages(); }
   updateTabBadge();
 }
 function openSupport(){
   ensureSupportChat();currentConvo=null;currentOtherId='support';currentChatId=supportChatId();markRead(supportChatId());
   $('chat-name').textContent=t('support');$('chat-sub').textContent=t('support_private');$('chat-sub').style.color='var(--muted)';
   $('chat-avatar-inner').innerHTML='🛟';$('chat-avatar').classList.add('sq');$('chat-avatar').classList.remove('deleted');$('chat-dot').style.display='none';
-  $('msg-input').disabled=false;$('msg-input').placeholder=t('describe_problem'); if (isDesktop()) {
-    document.body.classList.add('chat-open');
-    renderMessages();
-  } else {
-    showScreen('scr-chat');
-    renderMessages();
-  }
+  $('msg-input').disabled=false;$('msg-input').placeholder=t('describe_problem');
+  if (isDesktop()) { document.body.classList.add('chat-open'); renderMessages(); }
+  else { showScreen('scr-chat'); renderMessages(); }
+}
+function openSaved(){
+  ensureSavedChat();
+  currentConvo=null;currentOtherId='saved';currentChatId=savedChatId();markRead(savedChatId());
+  $('chat-name').textContent=t('saved_notes');$('chat-sub').textContent=t('saved_notes_sub');$('chat-sub').style.color='var(--muted)';
+  $('chat-avatar-inner').innerHTML='⭐';$('chat-avatar').classList.add('sq');$('chat-avatar').classList.remove('deleted');$('chat-dot').style.display='none';
+  $('msg-input').disabled=false;$('msg-input').placeholder='Заметка для себя...';
+  if (isDesktop()) { document.body.classList.add('chat-open'); renderMessages(); }
+  else { showScreen('scr-chat'); renderMessages(); }
+  updateTabBadge();
 }
 function updateChatHeader(){
-  if(currentChatId===supportChatId())return;const u=DB.users.find(x=>x.id===currentOtherId);if(!u)return;
+  if(currentChatId===supportChatId()||currentChatId===savedChatId())return;const u=DB.users.find(x=>x.id===currentOtherId);if(!u)return;
   $('chat-avatar').classList.remove('sq');$('chat-dot').style.display='block';$('chat-avatar-inner').innerHTML=avatarHTML(u);$('chat-avatar').classList.toggle('deleted',!!u.deleted);
   $('chat-dot').className='dot'+(!u.deleted&&isOnline(u.id)?' on':'');const st=$('chat-sub');
   if(u.deleted){st.textContent=t('deleted_acc');st.style.color='var(--danger)';return;}
@@ -638,7 +653,30 @@ function updateChatHeader(){
 function openChatProfile(){
   if(currentConvo)openConvoProfile(currentConvo.id);
   else if(currentOtherId==='support')openSupportProfile();
+  else if(currentOtherId==='saved')openSavedProfile();
   else if(currentOtherId)openProfile(currentOtherId);
+}
+function openSavedProfile(){
+  showScreen('scr-profile');
+  $('profile-header-title').textContent=t('saved_notes');
+  $('profile-card').innerHTML=`<div class="avatar" style="background:linear-gradient(135deg,#f5a623,#ff7b3d);">⭐</div><h2>${t('saved_notes')}</h2><div class="status">${t('saved_notes_sub')}</div>`;
+  $('media-cats').style.display='none';
+  $('media-grid').style.display='none';
+  $('links-list').style.display='none';
+  const qrBtn=document.querySelector('.profile-qr-btn');if(qrBtn)qrBtn.style.display='none';
+  const nickBtn=document.querySelector('.profile-nick-btn');if(nickBtn)nickBtn.style.display='none';
+  const chatBtn=$('profile-chat-btn');if(chatBtn)chatBtn.style.display='none';
+}
+function openSupportProfile(){
+  showScreen('scr-profile');
+  $('profile-header-title').textContent=t('support');
+  $('profile-card').innerHTML=`<div class="avatar" style="background:#2ecc71;">🛟</div><h2>${t('support')}</h2><div class="status">${t('support_private')}</div>`;
+  $('media-cats').style.display='none';
+  $('media-grid').style.display='none';
+  $('links-list').style.display='none';
+  const qrBtn=document.querySelector('.profile-qr-btn');if(qrBtn)qrBtn.style.display='none';
+  const nickBtn=document.querySelector('.profile-nick-btn');if(nickBtn)nickBtn.style.display='none';
+  const chatBtn=$('profile-chat-btn');if(chatBtn)chatBtn.style.display='none';
 }
 
 /* ---------- Сообщения ---------- */
@@ -660,10 +698,11 @@ function renderOneMessage(m){
   const sender=(currentConvo&&!own)?`<div class="sender" style="color:${hashColor(m.from)}">${esc((DB.users.find(u=>u.id===m.from)||{}).name||t('user'))}</div>`:'';
   const editBtn=own?(Date.now()-m.ts>EDIT_MS?`<button onclick="editExpired()" style="opacity:.35;cursor:not-allowed">✎</button>`:`<button onclick="editMessage('${m.id}')">✎</button>`):'';
   const reactions=Object.entries(m.reactions||{}).map(([e,ids])=>`<span class="reaction ${ids.includes(DB.session)?'mine':''}" onclick="toggleReaction('${m.id}','${e}')">${e} ${ids.length}</span>`).join('');
-  const actions=`<div class="msg-actions"><button onclick="toggleEmojiBar('${m.id}')">😊</button><button onclick="startReply('${m.id}')">↩</button><button onclick="startForward('${m.id}')">↪</button>${editBtn}<button onclick="deleteMessage('${m.id}')">🗑</button></div><div class="emoji-bar" id="emoji-${m.id}">${EMOJIS.map(e=>`<span onclick="toggleReaction('${m.id}','${e}')">${e}</span>`).join('')}</div>`;
+  const savedBtn = m.from!=='saved' ? `<button onclick="saveToSaved('${m.id}')" title="${t('save_to_saved')}">★</button>` : '';
+  const actions=`<div class="msg-actions"><button onclick="toggleEmojiBar('${m.id}')">😊</button><button onclick="startReply('${m.id}')">↩</button><button onclick="startForward('${m.id}')">↪</button>${savedBtn}${editBtn}<button onclick="deleteMessage('${m.id}')">🗑</button></div><div class="emoji-bar" id="emoji-${m.id}">${EMOJIS.map(e=>`<span onclick="toggleReaction('${m.id}','${e}')">${e}</span>`).join('')}</div>`;
   return `<div class="msg-wrap ${own?'me':'them'}" id="mw-${m.id}" data-mid="${m.id}"><div class="msg ${own?'me':'them'}" ondblclick="doubleTapReact('${m.id}',event)">${sender}${fwd}${quoteHTML(m.replyTo)}${body}${caption}${edited}<span class="time">${t2}${ticks}</span></div>${reactions?`<div class="reactions">${reactions}</div>`:''}${actions}</div>`;
 }
-function msgStatus(m){if(currentConvo||!currentChatId||currentChatId===supportChatId())return '';const otherId=currentChatId.split('|').find(x=>x!==DB.session);const readTs=((DB.read[otherId]||{})[currentChatId])||0;if(readTs>=m.ts)return '<span class="ticks read">✓✓</span>';return '<span class="ticks">✓</span>';}
+function msgStatus(m){if(currentConvo||!currentChatId||currentChatId===supportChatId()||currentChatId===savedChatId())return '';const otherId=currentChatId.split('|').find(x=>x!==DB.session);const readTs=((DB.read[otherId]||{})[currentChatId])||0;if(readTs>=m.ts)return '<span class="ticks read">✓✓</span>';return '<span class="ticks">✓</span>';}
 function quoteHTML(q){if(!q)return '';const jump=q.id?`onclick="jumpToMsg('${q.id}')"`:'';return `<div class="quote" ${jump}><div class="q-name">${esc(q.name)}</div><div class="q-text">${esc(q.preview)}</div></div>`;}
 function jumpToMsg(id){const el=$('mw-'+id);if(!el)return;el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');}
 
@@ -730,15 +769,15 @@ function mediaBody(m){
     return `<div class="file-item"><span class="f-ico">📄</span><a href="${m.media}" download="${esc(m.fileName||'document')}">${esc(m.fileName||t('download'))}</a></div>`;
   if(m.media)
     return `<img class="${mediaSizeClass(m.w,m.h)}" src="${m.media}" onerror="mediaError(this)" onclick="openLightbox('${m.id}', 0)">`;
-    
+
   return esc(typeof m.text === 'string' ? m.text : '');
 }
 
 function renderMediaGridHTML(attachments, mId){
-  const n = attachments.length; 
+  const n = attachments.length;
   let gridClass = 'grid-1';
-  if(n === 2) gridClass = 'grid-2'; 
-  else if(n === 3) gridClass = 'grid-3'; 
+  if(n === 2) gridClass = 'grid-2';
+  else if(n === 3) gridClass = 'grid-3';
   else if(n >= 4) gridClass = 'grid-many';
 
   const items = attachments.slice(0, 4).map((a, i) => {
@@ -752,7 +791,7 @@ function renderMediaGridHTML(attachments, mId){
       <img src="${a.media}" onerror="mediaError(this)">
     </div>`;
   }).join('');
-  
+
   return `<div class="msg-media-grid ${gridClass}">${items}</div>`;
 }
 
@@ -814,8 +853,8 @@ async function startVideoRec(){
   if(!canPostHere())return alert(t('cannot_send'));if(typeof MediaRecorder==='undefined')return alert(t('no_record_support'));
   try {
     recStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'user', width: 480, height: 480 }, 
-      audio: true 
+      video: { facingMode: 'user', width: 480, height: 480 },
+      audio: true
     });
   } catch(e) {
     return alert(t('no_cam'));
@@ -901,6 +940,7 @@ function startForward(mid){
   const source=(DB.chats[currentChatId]||[]).find(x=>x.id===mid);if(!source||source.system||source.deletedForAll)return;
   forwardTarget={mid,cid:currentChatId};const entries=[];
   for(const [cid,msgs] of Object.entries(DB.chats)){if(cid===currentChatId||!amIParticipant(cid)||myHidden().includes(cid))continue;if(cid===supportChatId())continue;
+    if(cid===savedChatId()){entries.push({cid,title:t('saved_notes'),sub:t('saved_notes_sub')});continue;}
     if(cid.includes('|')){const uid=cid.split('|').find(x=>x!==DB.session);const u=DB.users.find(x=>x.id===uid);if(u&&!u.deleted)entries.push({cid,title:u.name,sub:'Личный чат'});}
     else{const c=DB.convos.find(x=>x.id===cid);if(c&&c.members.includes(DB.session))entries.push({cid,title:c.title,sub:c.kind==='channel'?'Канал':'Группа'});}}
   const unique=[...new Map(entries.map(x=>[x.cid,x])).values()];$('fwd-list').innerHTML=unique.length?unique.map(x=>`<button class="item fwd-destination" onclick="forwardMessageTo('${x.cid}')"><div class="avatar sq">${esc(x.title[0]||'?')}</div><div class="info"><div class="name">${esc(x.title)}</div><div class="sub">${x.sub}</div></div><span>↗</span></button>`).join(''):'<div class="empty">Нет других чатов для пересылки</div>';$('fwd-modal').classList.add('open');
@@ -916,6 +956,27 @@ async function forwardMessageTo(targetCid){
 }
 function closeForwardModal(){ $('fwd-modal').classList.remove('open');forwardTarget=null; }
 
+async function saveToSaved(mid){
+  const src=(DB.chats[currentChatId]||[]).find(x=>x.id===mid);
+  if(!src) return;
+  ensureSavedChat();
+  const decrypted = (DB.encryption==='1'||DB.encryptedChats?.[currentChatId]==='1')
+    ? await decryptMessageFields(src) : {...src};
+  const copy = {
+    ...decrypted,
+    id: 'm'+Date.now()+'_'+Math.random().toString(36).slice(2,7),
+    from: 'saved',
+    ts: Date.now(),
+    forwarded: true,
+    forwardedFrom: src.from,
+    forwardedAt: src.ts,
+    replyTo: null, edited: false, deletedForAll: false, deletedFor: [], reactions: {}
+  };
+  delete copy.system;
+  await pushMessage(savedChatId(), copy);
+  showToast({name:'⭐ '+t('saved_notes')}, t('save_to_saved'));
+}
+
 
 const MAIN_FILE_LIMIT = 2 * 1024 * 1024 * 1024;
 const PRO_FILE_LIMIT = 7 * 1024 * 1024 * 1024;
@@ -923,7 +984,7 @@ function getUploadLimit(){return (me()?.plan==='pro'||DB.plan==='pro')?PRO_FILE_
 function formatBytes(bytes){if(bytes>=1024**3)return (bytes/1024**3).toFixed(2)+' ГБ';if(bytes>=1024**2)return (bytes/1024**2).toFixed(1)+' МБ';return Math.ceil(bytes/1024)+' КБ';}
 function fileWithinLimit(file){const limit=getUploadLimit();if(file.size>limit){alert(`Файл «${file.name}» весит ${formatBytes(file.size)}. Лимит вашей версии: ${formatBytes(limit)}.`);return false;}return true;}
 
-/* ---------- Attach (Контакты и Карта) ---------- */
+/* ---------- Attach ---------- */
 function openAttach(){$('attach-modal').classList.add('open');}
 function closeAttach(){$('attach-modal').classList.remove('open');}
 
@@ -962,7 +1023,6 @@ function saveAvatar(input){
     $('set-avatar').innerHTML=`<img src="${u.avatar}" alt="">`;
   };r.readAsDataURL(f);
 }
-
 
 /* ---------- Опросы ---------- */
 function openPollComposer(){
@@ -1035,12 +1095,11 @@ function closeAvatarViewer(){$('avatar-viewer').classList.remove('open');avatarV
   el.addEventListener('touchend',e=>{const dx=e.changedTouches[0].screenX-x;if(Math.abs(dx)>45)avatarHistoryNav(dx<0?1:-1);},{passive:true});
 })();
 
-/* Отправка контакта */
+/* ---------- Контакты и геолокация ---------- */
 function attachContact() {
   closeAttach();
   const list = $('contact-picker-list');
   const myC = myContacts().map(id => DB.users.find(u => u.id === id)).filter(u => u && !u.deleted);
-  
   if (!myC.length) {
     list.innerHTML = `<div class="empty">${t('no_contacts_to_send')}</div>`;
   } else {
@@ -1061,11 +1120,10 @@ async function sendContact(userId) {
   $('contact-picker-modal').classList.remove('open');
   const u = DB.users.find(x => x.id === userId);
   if (!u) return;if(!currentChatId||!canPostHere())return alert(t('cannot_send'));
-  
   await pushMessage(currentChatId, {
     id: 'm' + Date.now(),
     from: DB.session,
-    text: '', // Текст не нужен, отрисуем карточкой
+    text: '',
     ts: Date.now(),
     reactions: {},
     mediaType: 'contact',
@@ -1074,7 +1132,6 @@ async function sendContact(userId) {
   renderMessages();
 }
 
-/* Отправка геолокации */
 function attachLocation() {
   closeAttach();
   $('loc-lat').value = '';
@@ -1097,9 +1154,7 @@ async function sendCustomLocation() {
   const lat = $('loc-lat').value.trim();
   const lon = $('loc-lon').value.trim();
   if (!lat || !lon || !Number.isFinite(Number(lat)) || !Number.isFinite(Number(lon)) || Number(lat)<-90 || Number(lat)>90 || Number(lon)<-180 || Number(lon)>180) return alert('Введите корректные координаты: широта от -90 до 90, долгота от -180 до 180.');
-  
   $('location-modal').classList.remove('open');
-  
   await pushMessage(currentChatId, {
     id: 'm' + Date.now(),
     from: DB.session,
@@ -1120,7 +1175,7 @@ async function collectMedia(cid){
   const voice = [];   // голосовые/видеосообщения
   const files = [];   // документы
   const links = [];   // ссылки
-  
+
   for(const stored of raw){
     const m=await decryptMessageFields(stored);
     if(Array.isArray(m.attachments)){
@@ -1136,470 +1191,360 @@ async function collectMedia(cid){
       else media.push({ media: m.media, mediaType: m.mediaType, w: m.w, h: m.h, mid: m.id, ts: m.ts, attIndex: 0 });
     }
     if(typeof m.text === 'string'){
-      const re = /(https?:\/\/[^\s]+)/g;
+      const re = /(https?:\/\/[^\s<>"]+)/gi;
       let match;
-      while((match = re.exec(m.text))) links.push({ url: match[1], ts: m.ts });
+      while((match = re.exec(m.text)) !== null){
+        links.push({ url: match[0], mid: m.id, ts: m.ts });
+      }
     }
   }
+  media.sort((a,b)=>b.ts-a.ts);
+  voice.sort((a,b)=>b.ts-a.ts);
+  files.sort((a,b)=>b.ts-a.ts);
+  links.sort((a,b)=>b.ts-a.ts);
   return { media, voice, files, links };
 }
-async function renderMediaGrid(cid){
-  const raw = (DB.chats[cid] || []).filter(m => !m.deletedForAll && !(m.deletedFor || []).includes(DB.session));
-  const grid = $('media-grid');
-  grid.innerHTML = '<div class="empty">Загрузка...</div>';
-  
-  const mediaItems = [];
-  for(const m of raw){
-    let dec = m;
-    // Расшифровываем, если нужно
-    dec = await decryptMessageFields(m);
-    
-    if(Array.isArray(dec.attachments)){
-      for(let i=0; i < dec.attachments.length; i++){
-        const a = dec.attachments[i];
-        if(a.mediaType !== 'document' && a.mediaType !== 'voice' && a.mediaType !== 'videocircle' && a.media) {
-          mediaItems.push({ ...a, mid: m.id, attIndex: i });
-        }
-      }
-    } else if (dec.media && dec.mediaType !== 'document' && dec.mediaType !== 'voice' && dec.mediaType !== 'videocircle') {
-      mediaItems.push({ media: dec.media, mediaType: dec.mediaType, mid: m.id, attIndex: 0 });
-    }
-  }
-  
-  if(!mediaItems.length) { if(profileMediaCat==='media')grid.innerHTML = '<div class="empty">Медиа пока нет</div>'; return; }
-  
-  grid.innerHTML = mediaItems.map(a => {
-    if(a.mediaType === 'video') return `<video src="${a.media}" onerror="mediaError(this)" onclick="openLightbox('${a.mid}', ${a.attIndex}, '${cid}')"></video>`;
-    return `<img src="${a.media}" onerror="mediaError(this)" alt="Медиа недоступно" onclick="openLightbox('${a.mid}', ${a.attIndex}, '${cid}')">`;
-  }).join('');
-}
-async function renderVoiceList(cid){
-  const {voice}=await collectMedia(cid);const box=$('links-list');
-  if(!voice.length){box.innerHTML=`<div class="empty">${t('no_voice')}</div>`;return;}
-  box.innerHTML=voice.map(v=>{
-    if(v.mediaType==='videocircle')return `<div class="file-item" style="cursor:pointer" onclick="openLightbox('${v.mid}', 0, '${cid}')"><span class="f-ico">📹</span><div style="flex:1">${t('videocircle')} · ${fmtDur(v.duration||0)}</div></div>`;
-    return `<div class="file-item" style="cursor:pointer" onclick="openLightbox('${v.mid}', 0, '${cid}')"><span class="f-ico">🎤</span><div style="flex:1">${t('voice')} · ${fmtDur(v.duration||0)}</div></div>`;
-  }).join('');
-}
-async function renderFilesList(cid){
-  const {files}=await collectMedia(cid);const box=$('links-list');
-  if(!files.length){box.innerHTML=`<div class="empty">${t('no_files')}</div>`;return;}
-  box.innerHTML=files.map(a=>`<div class="file-item"><span class="f-ico">📄</span><a href="${a.media}" download="${esc(a.fileName||'document')}">${esc(a.fileName||t('download'))}</a></div>`).join('');
-}
-async function renderLinksList(cid){
-  const {links}=await collectMedia(cid);const box=$('links-list');
-  if(!links.length){box.innerHTML=`<div class="empty">${t('no_links')}</div>`;return;}
-  box.innerHTML=links.map(l=>`<div class="link-item"><a href="${l.url}" target="_blank" rel="noopener">${esc(l.url)}</a></div>`).join('');
-}
-function openProfile(uid){
-  $('convo-settings').style.display='none';$('media-cats').style.display='flex';$('profile-actions').style.display='flex';
-  const u=DB.users.find(x=>x.id===uid);if(!u)return;currentOtherId=uid;$('profile-header-title').textContent=t('profile');
-  const about=(u.about||'').trim();
-  $('profile-card').innerHTML=`<div class="avatar" style="cursor:${u.avatar?'zoom-in':'default'}" ${u.avatar?`onclick="openAvatarViewer('${u.id}')"`:''}>${avatarHTML(u)}</div><h2>${esc(u.name)}</h2><div class="pnick">@${esc(u.nick)}</div>${about?`<div class="status profile-about">${esc(about).replace(/\n/g,'<br>')}</div>`:''}<div class="profile-contact">${esc(u.contact||'')}</div>`;
-  const own=uid===DB.session;
-  $('profile-chat-btn').textContent=own?t('settings'):t('open_chat');
-  $('profile-chat-btn').onclick=()=>own?openSettings():openChat(uid);const cid=chatIdWith(uid);
-  profileMediaCat='media';['media','voice','files','links'].forEach(k=>$('mcat-'+k)?.classList.toggle('active',k==='media'));
-  $('media-grid').style.display='grid';$('links-list').style.display='none';renderMediaGrid(cid);showScreen('scr-profile');
-}
-function openSupportProfile(){
-  $('convo-settings').style.display='none';$('media-cats').style.display='flex';$('profile-actions').style.display='flex';
-  $('profile-header-title').textContent = t('support');
-  $('profile-card').innerHTML = `
-    <div class="avatar sq" style="background:#2ecc71; font-size:34px;">🛟</div>
-    <h2>${t('support')}</h2>
-    <div class="pnick">@support</div>
-    <div class="status">${t('support_private')}</div>
-  `;
-  $('profile-chat-btn').onclick = () => openSupport();
-  
-  profileMediaCat = 'media';
-  ['media','voice','files','links'].forEach(k => $('mcat-' + k)?.classList.toggle('active', k === 'media'));
-  $('media-grid').style.display = 'grid';
-  $('links-list').style.display = 'none';
-  renderMediaGrid(supportChatId());
-  showScreen('scr-profile');
-}
-function openConvoProfile(cid){
-  const c=DB.convos.find(x=>x.id===cid);if(!c)return;currentConvo=c;currentChatId=cid;$('profile-header-title').textContent=c.kind==='channel'?(canManageConvo(c)?'Настройки канала':'Информация о канале'):(canManageConvo(c)?'Настройки группы':'Информация о группе');
-  const owner=c.ownerId===DB.session;const admin=canManageConvo(c);const avatar=convoAvatarHTML(c);
-  $('profile-card').innerHTML=`<div class="avatar sq convo-avatar ${admin?'editable':''}" ${admin?`onclick="$('convo-avatar-input').click()" title="Сменить аватарку"`:''}>${avatar}</div>${admin?`<input id="convo-avatar-input" type="file" accept="image/*" hidden onchange="saveConvoAvatar('${c.id}',this)">` : ''}<h2>${esc(c.title)}</h2><div class="pnick">${c.kind==='channel'?'📢 '+t('channel'):'👥 '+t('group')} · ${c.members.length}</div><p class="set-note">${esc(c.description||'Описание не добавлено')}</p><button class="ghost members-open-btn" onclick="showConvoMembers('${c.id}')">👥 Посмотреть участников (${c.members.length})</button>`;
-  renderConvoSettings(c);
-  profileMediaCat='media';['media','voice','files','links'].forEach(k=>$('mcat-'+k)?.classList.toggle('active',k==='media'));
-  $('media-cats').style.display='flex';$('media-grid').style.display='grid';$('links-list').style.display='none';$('profile-actions').style.display='none';showScreen('scr-profile');renderMediaGrid(c.id);
-}
-function saveConvoAvatar(cid,input){const c=DB.convos.find(x=>x.id===cid);const f=input.files&&input.files[0];if(!c||!canManageConvo(c)||!f)return;if(!f.type.startsWith('image/'))return alert('Выберите изображение');if(f.size>5*1024*1024)return alert('Аватарка должна быть меньше 5 МБ');const r=new FileReader();r.onload=async e=>{c.avatar=e.target.result;DB.convos=DB.convos;await DB.flush();openConvoProfile(cid);};r.readAsDataURL(f);}
-
-function renderConvoSettings(c){
-  const host=$('convo-settings');if(!host)return;const owner=c.ownerId===DB.session,admin=canManageConvo(c);if(!admin){host.style.display='none';host.innerHTML='';return;}host.style.display='block';const st=c.settings||(c.settings={whoCanPost:c.kind==='channel'?'admins':'members',whoCanAdd:'admins',media:true,links:true,stickers:true,pin:true,invite:true,history:'visible',slowMode:0,approval:false,forwarding:true,admins:[],banned:[]});
-  const row=(label,key,yes,no)=>`<label class="set-row"><span>${label}</span><select ${admin?'':'disabled'} onchange="setConvoSetting('${c.id}','${key}',this.value)"><option value="true" ${st[key]===true?'selected':''}>${yes||'Включено'}</option><option value="false" ${st[key]===false?'selected':''}>${no||'Выключено'}</option></select></label>`;
-  host.innerHTML=`<section class="settings-section"><h3>Основные настройки</h3>
-    <label class="set-row"><span>Название</span><input ${admin?'':'disabled'} maxlength="60" value="${esc(c.title)}" onchange="renameConvo('${c.id}',this.value)"></label>
-    <label class="set-row vertical"><span>Описание</span><textarea ${admin?'':'disabled'} maxlength="300" onchange="describeConvo('${c.id}',this.value)" placeholder="О чём эта ${c.kind==='channel'?'канал':'группа'}?">${esc(c.description||'')}</textarea></label>
-    <div class="set-row"><span>Тип</span><b>${c.hidden?'Приватная':'Публичная'}</b><button class="ghost" ${admin?'':'disabled'} onclick="toggleConvoPrivacy('${c.id}')">Изменить</button></div>
-    <div class="set-row"><span>Участники / подписчики</span><b>${c.members.length}</b>${admin?`<button class="ghost" onclick="showConvoMembers('${c.id}')">Управлять</button>`:''}</div>
-    <div class="set-row"><span>Пригласительная ссылка</span><button class="ghost" ${st.invite===false?'disabled':''} onclick="copyConvoInvite('${c.id}')">Копировать</button></div>
-    </section>
-    <section class="settings-section"><h3>Права участников</h3>
-    <label class="set-row"><span>Кто может отправлять сообщения</span><select ${admin?'':'disabled'} onchange="setConvoSetting('${c.id}','whoCanPost',this.value)"><option value="members" ${st.whoCanPost==='members'?'selected':''}>Все участники</option><option value="admins" ${st.whoCanPost==='admins'?'selected':''}>Только администраторы</option></select></label>
-    <label class="set-row"><span>Кто может добавлять участников</span><select ${admin?'':'disabled'} onchange="setConvoSetting('${c.id}','whoCanAdd',this.value)"><option value="members" ${st.whoCanAdd==='members'?'selected':''}>Все участники</option><option value="admins" ${st.whoCanAdd!=='members'?'selected':''}>Только администраторы</option></select></label>
-    ${row('Отправка фото и файлов','media')}${row('Отправка ссылок','links')}
-    <label class="set-row"><span>Медленный режим</span><select ${admin?'':'disabled'} onchange="setConvoSetting('${c.id}','slowMode',this.value)"><option value="0" ${!st.slowMode?'selected':''}>Выключен</option><option value="5" ${st.slowMode==5?'selected':''}>5 секунд</option><option value="15" ${st.slowMode==15?'selected':''}>15 секунд</option><option value="30" ${st.slowMode==30?'selected':''}>30 секунд</option><option value="60" ${st.slowMode==60?'selected':''}>1 минута</option></select></label>
-    <label class="set-row"><span>История для новых участников</span><select ${admin?'':'disabled'} onchange="setConvoSetting('${c.id}','history',this.value)"><option value="visible" ${st.history!=='hidden'?'selected':''}>Видна</option><option value="hidden" ${st.history==='hidden'?'selected':''}>Скрыта</option></select></label>
-    ${row('Заявки на вступление','approval','Включены','Выключены')}
-    ${row('Разрешить пересылку сообщений','forwarding','Разрешена','Запрещена')}
-    </section>
-    ${owner?`<section class="settings-section"><h3>Управление создателя</h3><button class="danger" onclick="deleteConvo('${c.id}')">🗑 Удалить ${c.kind==='channel'?'канал':'группу'} навсегда</button></section>`:`<section class="settings-section"><button class="danger" onclick="leaveConvo('${c.id}')">Покинуть ${c.kind==='channel'?'канал':'группу'}</button></section>`}`;
-}
-function setConvoSetting(cid,key,value){const c=DB.convos.find(x=>x.id===cid);if(!c||!canManageConvo(c))return;c.settings=c.settings||{};c.settings[key]=['true','false'].includes(value)?value==='true':(key==='slowMode'?Number(value):value);DB.convos=DB.convos;currentConvo=c;}
-function renameConvo(cid,value){const c=DB.convos.find(x=>x.id===cid);if(!c||!canManageConvo(c))return;value=value.trim();if(value.length<2)return alert('Название должно содержать минимум 2 символа');c.title=value;DB.convos=DB.convos;openConvoProfile(cid);}
-function describeConvo(cid,value){const c=DB.convos.find(x=>x.id===cid);if(!c||!canManageConvo(c))return;c.description=value.trim();DB.convos=DB.convos;}
-function toggleConvoPrivacy(cid){const c=DB.convos.find(x=>x.id===cid);if(!c||!canManageConvo(c))return;c.hidden=!c.hidden;DB.convos=DB.convos;openConvoProfile(cid);}
-function copyConvoInvite(cid){const c=DB.convos.find(x=>x.id===cid);if(!c)return;const url=location.origin+location.pathname+'?join='+encodeURIComponent(cid);navigator.clipboard?.writeText(url).then(()=>showToast({name:'Ссылка скопирована'},c.title),()=>prompt('Скопируйте ссылку',url));}
-function showConvoMembers(cid){const c=DB.convos.find(x=>x.id===cid);if(!c||!c.members)return;const host=$('member-list');const owner=c.ownerId===DB.session,admin=canManageConvo(c);let html=c.members.map(uid=>{const u=DB.users.find(x=>x.id===uid);const isAdmin=(c.settings?.admins||[]).includes(uid)||uid===c.ownerId;return `<div class="item member-profile-row" onclick="openMemberProfile('${uid}')"><div class="avatar">${u?avatarHTML(u):'👤'}</div><div class="info"><div class="name">${esc(u?.name||'Пользователь')}</div><div class="sub">${uid===c.ownerId?'Создатель':isAdmin?'Администратор':'Участник'}</div></div>${owner&&uid!==DB.session?`<button class="ghost member-action" onclick="event.stopPropagation();toggleConvoAdmin('${cid}','${uid}')">${isAdmin?'Снять админа':'Назначить админом'}</button>`:''}${admin&&uid!==DB.session&&uid!==c.ownerId&&!((c.settings?.admins||[]).includes(uid)&&!owner)?`<button class="danger member-action" onclick="event.stopPropagation();removeConvoMember('${cid}','${uid}')">Удалить</button>`:''}</div>`}).join('');
-  if(admin&&(c.joinRequests||[]).length)html+='<h3>Заявки на вступление</h3>'+c.joinRequests.map(uid=>{const u=DB.users.find(x=>x.id===uid);return `<div class="item"><div class="info"><div class="name">${esc(u?.name||'Пользователь')}</div><div class="sub">Ожидает подтверждения</div></div><button class="ghost" onclick="resolveJoinRequest('${cid}','${uid}',true)">Принять</button><button class="danger" onclick="resolveJoinRequest('${cid}','${uid}',false)">Отклонить</button></div>`}).join('');
-  const mayAdd=owner||c.settings?.whoCanAdd==='members'||(c.settings?.admins||[]).includes(DB.session);if(mayAdd)html+=`<button class="del-me" onclick="addConvoContacts('${cid}')">＋ Добавить из контактов</button>`;
-  host.innerHTML=html||'<div class="empty">Пока никого нет</div>';$('member-modal').classList.add('open');}
-function openMemberProfile(uid){$('member-modal').classList.remove('open');if(DB.users.some(x=>x.id===uid))openProfile(uid);}
-
-function resolveJoinRequest(cid,uid,accept){const c=DB.convos.find(x=>x.id===cid);if(!c||!canManageConvo(c))return;c.joinRequests=(c.joinRequests||[]).filter(x=>x!==uid);if(accept&&!c.members.includes(uid)){c.members.push(uid);c.joinedAt=c.joinedAt||{};c.joinedAt[uid]=Date.now();logConvoEvent(cid,`${DB.users.find(x=>x.id===uid)?.name||'Пользователь'} присоединился${c.kind==='channel'?' к каналу':' к группе'}`);}DB.convos=DB.convos;showConvoMembers(cid);}
-function addConvoContacts(cid){const c=DB.convos.find(x=>x.id===cid);if(!c)return;const can=c.ownerId===DB.session||c.settings?.whoCanAdd==='members'||(c.settings?.admins||[]).includes(DB.session);if(!can)return alert('У вас нет прав добавлять участников');const available=myContacts().filter(uid=>!c.members.includes(uid));if(!available.length)return alert('Нет контактов, которых можно добавить');const choices=available.map(uid=>{const u=DB.users.find(x=>x.id===uid);return `${u?.name||u?.nick||uid} (${uid})`;}).join('\n');const chosen=prompt('Введите ID пользователя из списка для добавления:\n'+choices,available[0]);if(!chosen||!available.includes(chosen.trim()))return;c.members.push(chosen.trim());c.joinedAt=c.joinedAt||{};c.joinedAt[chosen.trim()]=Date.now();DB.convos=DB.convos;logConvoEvent(cid,`${DB.users.find(x=>x.id===chosen.trim())?.name||'Пользователь'} добавлен${c.kind==='channel'?' в канал':' в группу'}`);showConvoMembers(cid);}
-
-function toggleConvoAdmin(cid,uid){const c=DB.convos.find(x=>x.id===cid);if(!c||c.ownerId!==DB.session)return;c.settings=c.settings||{};c.settings.admins=c.settings.admins||[];c.settings.admins=c.settings.admins.includes(uid)?c.settings.admins.filter(x=>x!==uid):[...c.settings.admins,uid];DB.convos=DB.convos;showConvoMembers(cid);}
-function removeConvoMember(cid,uid){const c=DB.convos.find(x=>x.id===cid);if(!c||!canManageConvo(c)||uid===c.ownerId)return;if(!isConvoAdmin(c)&&!canManageConvo(c))return;if(c.ownerId!==DB.session&&((c.settings?.admins||[]).includes(uid)))return;const name=DB.users.find(x=>x.id===uid)?.name||'Пользователь';c.members=c.members.filter(x=>x!==uid);c.settings.admins=(c.settings.admins||[]).filter(x=>x!==uid);DB.convos=DB.convos;logConvoEvent(cid,`${name} удалён${c.kind==='channel'?' из канала':' из группы'}`);showConvoMembers(cid);}
-function deleteConvo(cid){const c=DB.convos.find(x=>x.id===cid);if(!c||c.ownerId!==DB.session)return alert('Удалить может только создатель');if(!confirm(`Удалить ${c.kind==='channel'?'канал':'группу'} «${c.title}» у всех участников? Это действие нельзя отменить.`))return;DB.convos=DB.convos.filter(x=>x.id!==cid);const chats={...DB.chats};delete chats[cid];DB.chats=chats;DB.hiddenChats=Object.fromEntries(Object.entries(DB.hiddenChats).map(([u,a])=>[u,a.filter(x=>x!==cid)]));$('convo-settings').innerHTML='';openMain();}
-function leaveConvo(cid){const c=DB.convos.find(x=>x.id===cid);if(!c||c.ownerId===DB.session)return;if(!confirm('Покинуть эту беседу?'))return;const name=me()?.name||'Пользователь';c.members=c.members.filter(x=>x!==DB.session);c.settings.admins=(c.settings.admins||[]).filter(x=>x!==DB.session);DB.convos=DB.convos;logConvoEvent(cid,`${name} покинул${c.kind==='channel'?' канал':' группу'}`);openMain();}
 
 function switchMediaCat(cat){
-  profileMediaCat=cat;['media','voice','files','links'].forEach(k=>$('mcat-'+k)?.classList.toggle('active',k===cat));
-  const cid=currentConvo?currentConvo.id:(currentOtherId==='support'?supportChatId():(currentOtherId?chatIdWith(currentOtherId):null));if(!cid)return;
-  if(cat==='media'){$('media-grid').style.display='grid';$('links-list').style.display='none';renderMediaGrid(cid);}
-  else if(cat==='voice'){$('media-grid').style.display='none';$('links-list').style.display='flex';renderVoiceList(cid);}
-  else if(cat==='files'){$('media-grid').style.display='none';$('links-list').style.display='flex';renderFilesList(cid);}
-  else{$('media-grid').style.display='none';$('links-list').style.display='flex';renderLinksList(cid);}
+  profileMediaCat = cat;
+  ['media','voice','files','links'].forEach(c=>{
+    const el = $('mcat-'+c);
+    if(el) el.classList.toggle('active', c===cat);
+  });
+  const grid = $('media-grid');
+  const linksList = $('links-list');
+  if(cat === 'links'){ grid.style.display='none'; linksList.style.display='flex'; }
+  else { grid.style.display='grid'; linksList.style.display='none'; }
+  renderProfileMedia();
 }
 
-/* ---------- ЛАЙТБОКС ---------- */
-let touchStartX = 0;
-let touchEndX = 0;
-
-async function openLightbox(mid, index = 0, cidOverride = null) {
-  if (DB.clickOpen === '0') return;
-  
-  // Ищем в текущем чате, либо в чате профиля
-  let cid = cidOverride || currentChatId;
-  if (!cid && currentOtherId==='support') cid=supportChatId();
-  if (!cid && currentOtherId) cid = chatIdWith(currentOtherId);
-  if (!cid && currentConvo) cid = currentConvo.id;
-  
-  const raw = DB.chats[cid] || [];
-  const m = raw.find(x => x.id === mid);
-  if(!m) return;
-  
-  const decrypted = await decryptMessageFields(m);
-  
-  currentLbMsgId = mid;
-  currentLbChatId = cid; // Запоминаем, из какого чата открыли
-  
-  if(decrypted.attachments && decrypted.attachments.length) {
-    currentLbAttachments = decrypted.attachments;
-  } else {
-    currentLbAttachments = [{ media: decrypted.media, mediaType: decrypted.mediaType, fileName: decrypted.fileName }];
+async function renderProfileMedia(){
+  const cid = currentConvo ? currentConvo.id : chatIdWith(currentOtherId);
+  const data = await collectMedia(cid);
+  const grid = $('media-grid');
+  const linksList = $('links-list');
+  if(profileMediaCat === 'links'){
+    if(!data.links.length){ linksList.innerHTML = `<div class="empty">${t('no_links')}</div>`; return; }
+    linksList.innerHTML = data.links.map(l=>`<div class="link-item"><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.url)}</a></div>`).join('');
+    return;
   }
-  
-  currentLbIndex = Math.max(0, Math.min(index, currentLbAttachments.length - 1));
-  renderLightboxContent();
-  
-  $('lb-find-btn').style.display = 'flex';
-  $('lightbox').classList.add('open');
-  document.body.classList.add('lb-open');
-}
-
-function renderLightboxContent() {
-  const att = currentLbAttachments[currentLbIndex];
-  if (!att) return;
-  let mediaSrc = att.media;
-  if (mediaSrc && typeof mediaSrc === 'object') {
-    mediaSrc = ''; // Если объект - значит зашифровано, покажем заглушку
+  const arr = data[profileMediaCat] || [];
+  if(!arr.length){
+    const emptyKey = profileMediaCat==='media'?'no_media':profileMediaCat==='voice'?'no_voice':profileMediaCat==='files'?'no_files':'no_links';
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1;">${t(emptyKey)}</div>`;
+    return;
   }
-  const mediaType = att.mediaType;
-  const title = att.fileName || t('media');
-  currentLbMedia = mediaSrc;
-  $('lb-title').textContent = `${title} (${currentLbIndex + 1}/${currentLbAttachments.length})`;
-  const wrap = $('lb-media-wrap');
-  wrap.innerHTML = ''; 
-  if(!mediaSrc) {
-    wrap.innerHTML = `<div style="color:#fff; text-align:center;">Ошибка: файл зашифрован или поврежден</div>`;
-  } else if(mediaType === 'video' || mediaType === 'videocircle') { 
-    wrap.innerHTML = `<video src="${esc(mediaSrc)}" controls autoplay playsinline style="max-width:100%;max-height:100%;"></video>`; 
-  } else if(mediaType === 'voice') {
-    wrap.innerHTML = `<audio src="${esc(mediaSrc)}" controls autoplay></audio>`;
-  } else { 
-    wrap.innerHTML = `<img src="${esc(mediaSrc)}" alt="Медиа" style="max-width:100%;max-height:100%;object-fit:contain;">`; 
+  grid.innerHTML = arr.map(a=>{
+    if(profileMediaCat === 'voice'){
+      return `<div class="voice-msg" style="min-width:0;" onclick="openLightbox('${a.mid}', ${a.attIndex||0})"><button class="v-play">▶</button><div class="wave"><i style="height:14px"></i><i style="height:8px"></i><i style="height:18px"></i><i style="height:10px"></i></div><span class="v-dur">${fmtDur(a.duration||0)}</span></div>`;
+    }
+    if(profileMediaCat === 'files'){
+      return `<div class="file-item" style="cursor:pointer" onclick="openLightbox('${a.mid}', ${a.attIndex||0})"><span class="f-ico">📄</span><span>${esc(a.fileName||'document')}</span></div>`;
+    }
+    if(a.mediaType === 'video'){
+      return `<video src="${a.media}" muted onclick="openLightbox('${a.mid}', ${a.attIndex||0})"></video>`;
+    }
+    return `<img src="${a.media}" onclick="openLightbox('${a.mid}', ${a.attIndex||0})">`;
+  }).join('');
+}
+
+/* ---------- openProfile ---------- */
+function openProfile(uid){
+  currentOtherId = uid;
+  const u = DB.users.find(x=>x.id===uid);
+  if(!u) return;
+  $('profile-header-title').textContent = t('profile');
+  $('profile-card').innerHTML = `
+    <div class="avatar ${u.deleted?'deleted':''}" onclick="openAvatarViewer('${u.id}')" style="cursor:pointer">${avatarHTML(u)}</div>
+    <h2>${esc(u.name)}</h2>
+    <div class="pnick">@${esc(u.nick)}</div>
+    ${u.about?`<div class="profile-about">${esc(u.about)}</div>`:''}
+    ${statusBadge(u.id)}
+    <div class="profile-contact">${esc(u.contact||'')}</div>
+  `;
+  const isSelf = (uid === DB.session);
+  const qrBtn   = document.querySelector('.profile-qr-btn');
+  const nickBtn = document.querySelector('.profile-nick-btn');
+  const chatBtn = $('profile-chat-btn');
+  const mediaCats = $('media-cats');
+  const mediaGrid = $('media-grid');
+  const linksList = $('links-list');
+
+  if (qrBtn)   qrBtn.style.display   = isSelf ? 'inline-flex' : 'none';
+  if (nickBtn) nickBtn.style.display = isSelf ? 'inline-flex' : 'none';
+  if (chatBtn) chatBtn.style.display = isSelf ? 'none' : 'inline-flex';
+
+  if (mediaCats) mediaCats.style.display = isSelf ? 'none' : 'flex';
+  if (mediaGrid) mediaGrid.style.display = isSelf ? 'none' : 'grid';
+  if (linksList && isSelf) linksList.style.display = 'none';
+
+  if(!isSelf) renderProfileMedia();
+
+  // Скрываем convo-settings для не-групп
+  $('convo-settings').style.display = 'none';
+  $('convo-settings').innerHTML = '';
+
+  showScreen('scr-profile');
+}
+
+function openMyProfile(){
+  if(!DB.session) return;
+  openProfile(DB.session);
+}
+
+function openConvoProfile(cid){
+  const c = DB.convos.find(x=>x.id===cid);
+  if(!c) return;
+  currentConvo = c;
+  $('profile-header-title').textContent = t('group_channel');
+  $('profile-card').innerHTML = `
+    <div class="avatar sq" onclick="openAvatarViewer('${c.id}')" style="cursor:pointer">${convoAvatarHTML(c)}</div>
+    <h2>${esc(c.title)}</h2>
+    <div class="status">${c.kind==='channel'?'📢 '+t('channel'):'👥 '+t('group')} · ${c.members.length}</div>
+  `;
+  const qrBtn=document.querySelector('.profile-qr-btn');if(qrBtn)qrBtn.style.display='none';
+  const nickBtn=document.querySelector('.profile-nick-btn');if(nickBtn)nickBtn.style.display='none';
+  const chatBtn=$('profile-chat-btn');if(chatBtn)chatBtn.style.display='inline-flex';
+  $('media-cats').style.display='flex';
+  $('media-grid').style.display='grid';
+  const linksList=$('links-list'); if(linksList) linksList.style.display='none';
+  renderProfileMedia();
+  // Заглушка convo settings
+  $('convo-settings').style.display = 'none';
+  showScreen('scr-profile');
+}
+
+/* ---------- Настройки ---------- */
+function openSettings(){
+  const u = me(); if(!u) return;
+  $('set-name').value = u.name || '';
+  $('set-nick').value = u.nick || '';
+  $('set-about').value = u.about || '';
+  $('set-avatar').innerHTML = u.avatar ? `<img src="${u.avatar}" alt="">` : avatarHTML(u);
+  $('set-contact-cur').textContent = u.contact || '—';
+  $('set-contact').value = '';
+  $('set-contact-code-wrap').style.display = 'none';
+  $('set-pass-cur').value = ''; $('set-pass-new').value = ''; $('set-pass-new2').value = '';
+  $('set-created').textContent = t('acc_created') + new Date(u.created||Date.now()).toLocaleDateString(DB.language||'ru');
+  // sync toggles
+  $('set-sound').checked = DB.mute !== '1';
+  $('set-notif').checked = DB.notif === '1';
+  $('set-dark').checked = DB.theme === 'dark';
+  $('set-encrypt-all').checked = DB.encryption === '1';
+  $('set-clickopen').checked = DB.clickOpen === '1';
+  $('select-double-reaction').value = u.doubleTapReaction || '❤️';
+  $('select-lang').value = DB.language || 'ru';
+  const seg = (id, val) => { document.querySelectorAll(`#${id} button`).forEach(b=>b.classList.toggle('on', b.dataset.v===val)); };
+  seg('seg-find', (u.privacy||{}).find||'all');
+  seg('seg-lastseen', (u.privacy||{}).lastseen||'all');
+  seg('seg-groups', (u.privacy||{}).groups||'all');
+  seg('seg-font', DB.fontSize||'medium');
+  seg('seg-wallpaper', DB.wallpaper||'default');
+  seg('seg-autoload', DB.autoLoad||'wifi');
+  showScreen('scr-settings');
+}
+
+async function saveProfile(){
+  err('set-profile-err','');
+  const u = me(); if(!u) return;
+  const name = $('set-name').value.trim();
+  const nick = $('set-nick').value.trim().toLowerCase();
+  const about = $('set-about').value.trim();
+  if(name.length < 1) return err('set-profile-err', t('name_req'));
+  if(nick.length < 3 || !/^[a-z0-9_\.]+$/.test(nick)) return err('set-profile-err', t('nick_err'));
+  if(DB.users.some(x=>x.id!==u.id && x.nick===nick)) return err('set-profile-err', t('nick_taken'));
+  const users = DB.users;
+  const acc = users.find(x=>x.id===u.id);
+  acc.name = name; acc.nick = nick; acc.about = about;
+  DB.users = users; await DB.flush();
+  alert(t('saved'));
+  $('drawer-nick').textContent = '@'+nick;
+}
+
+async function changeContact(){
+  err('set-contact-err','');
+  const u = me(); if(!u) return;
+  if(!contactCodeState){
+    const v = normContact($('set-contact').value);
+    if(!isEmail(v) && !isPhone(v)) return err('set-contact-err', t('real_phone_err'));
+    const code = String(Math.floor(100000 + Math.random()*900000));
+    contactCodeState = { contact: v, code };
+    $('set-demo-code').textContent = code;
+    $('set-contact-code-wrap').style.display = 'block';
+    $('set-contact-btn').textContent = t('confirm_code');
+    return;
   }
-  
-  $('lb-prev').style.display = currentLbIndex > 0 ? 'flex' : 'none';
-  $('lb-next').style.display = currentLbIndex < currentLbAttachments.length - 1 ? 'flex' : 'none';
+  const input = $('set-contact-code').value.trim();
+  if(input !== contactCodeState.code) return err('set-contact-err', t('invalid_code'));
+  const users = DB.users; const acc = users.find(x=>x.id===u.id);
+  acc.contact = contactCodeState.contact;
+  DB.users = users; await DB.flush();
+  $('set-contact-cur').textContent = acc.contact;
+  $('set-contact-code-wrap').style.display = 'none';
+  $('set-contact-btn').textContent = t('send_code');
+  contactCodeState = null;
+  alert(t('contact_changed'));
 }
 
-function lightboxNav(dir) {
-  if(!currentLbAttachments) return;
-  const newIndex = currentLbIndex + dir;
-  if(newIndex >= 0 && newIndex < currentLbAttachments.length) {
-    currentLbIndex = newIndex;
-    renderLightboxContent();
-  }
+async function changePassword(){
+  err('set-pass-err','');
+  const u = me(); if(!u) return;
+  const cur = $('set-pass-cur').value;
+  const np = $('set-pass-new').value;
+  const np2 = $('set-pass-new2').value;
+  if(cur !== u.pass) return err('set-pass-err', t('cur_pass_wrong'));
+  if(np.length < 6) return err('set-pass-err', t('pass_short'));
+  if(np !== np2) return err('set-pass-err', t('pass_mismatch'));
+  const users = DB.users; const acc = users.find(x=>x.id===u.id);
+  acc.pass = np;
+  DB.users = users; await DB.flush();
+  err('set-pass-err',''); alert(t('pass_changed'));
 }
 
-function closeLightbox(e) {
-  if(e && e.target !== $('lightbox') && !e.target.closest('.lb-btn') && e.target.id !== 'lb-media-wrap') return;
-  $('lightbox').classList.remove('open'); $('lb-media-wrap').innerHTML = ''; currentLbMedia = null;
-  document.body.classList.remove('lb-open');
+function setPrivacy(k, v){
+  const u = me(); if(!u) return;
+  const users = DB.users; const acc = users.find(x=>x.id===u.id);
+  acc.privacy = acc.privacy || {};
+  acc.privacy[k] = v;
+  DB.users = users;
+  const seg = (id, val) => { document.querySelectorAll(`#${id} button`).forEach(b=>b.classList.toggle('on', b.dataset.v===val)); };
+  seg('seg-'+k, v);
+  DB.flush();
+}
+function setFontSize(v){ DB.fontSize = v; applyFontSize(); DB.flush(); document.querySelectorAll('#seg-font button').forEach(b=>b.classList.toggle('on', b.dataset.v===v)); }
+function setWallpaper(v){ DB.wallpaper = v; applyWallpaper(); DB.flush(); document.querySelectorAll('#seg-wallpaper button').forEach(b=>b.classList.toggle('on', b.dataset.v===v)); }
+function setAutoLoad(v){ DB.autoLoad = v; DB.flush(); document.querySelectorAll('#seg-autoload button').forEach(b=>b.classList.toggle('on', b.dataset.v===v)); }
+function toggleSound(){ DB.mute = $('set-sound').checked ? '0' : '1'; applyMute(); DB.flush(); }
+function toggleNotifSetting(){ DB.notif = $('set-notif').checked ? '1' : '0'; DB.flush(); }
+function toggleDarkSetting(){ DB.theme = $('set-dark').checked ? 'dark' : 'light'; applyTheme(); DB.flush(); }
+function toggleEncryptionAll(){ DB.encryption = $('set-encrypt-all').checked ? '1' : '0'; DB.flush(); }
+function toggleClickOpen(){ DB.clickOpen = $('set-clickopen').checked ? '1' : '0'; DB.flush(); }
+function toggleChatEncryption(){
+  if(!currentChatId) return;
+  const map = DB.encryptedChats || {};
+  map[currentChatId] = $('set-encrypt-chat').checked ? '1' : '0';
+  DB.encryptedChats = map; DB.flush();
+}
+function openProfileSettings(){
+  $('profile-settings-modal').classList.add('open');
 }
 
-const lbContentEl = document.getElementById('lb-content');
-if (lbContentEl) {
-  lbContentEl.addEventListener('touchstart', e => {
-    touchStartX = e.changedTouches[0].screenX;
-  }, {passive: true});
-
-  lbContentEl.addEventListener('touchend', e => {
-    touchEndX = e.changedTouches[0].screenX;
-    if (touchEndX < touchStartX - 50) lightboxNav(1);
-    if (touchEndX > touchStartX + 50) lightboxNav(-1);
-  }, {passive: true});
+/* ---------- Восстановление ---------- */
+function openForgot(){ $('forgot-error').textContent=''; $('forgot-contact').value=''; $('forgot-code').value=''; $('forgot-newpass').value=''; $('forgot-modal').classList.add('open'); }
+function forgotSendCode(){
+  err('forgot-error','');
+  const v = normContact($('forgot-contact').value);
+  const u = DB.users.find(x=>normContact(x.contact)===v || x.nick===v.toLowerCase());
+  if(!u) return err('forgot-error', t('user_not_found'));
+  forgotContact = u.id;
+  forgotCode = String(Math.floor(100000+Math.random()*900000));
+  forgotCodeAt = Date.now();
+  forgotAttempts = 0;
+  setTimeout(()=>alert(`[${t('sms_simulation')}]\n${t('recovery_code')} ${forgotCode}`), 250);
 }
-
-function downloadMedia() {
-  if(!currentLbMedia) return;
-  const a = document.createElement('a'); a.href = currentLbMedia; a.download = $('lb-title').textContent || 'media';
-  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+function forgotReset(){
+  err('forgot-error','');
+  if(!forgotContact || !forgotCode) return err('forgot-error', t('get_code_first'));
+  if($('forgot-code').value.trim() !== forgotCode) return err('forgot-error', t('invalid_code'));
+  const np = $('forgot-newpass').value;
+  if(np.length < 8) return err('forgot-error', t('pass_8'));
+  const users = DB.users; const u = users.find(x=>x.id===forgotContact);
+  u.pass = np;
+  DB.users = users; DB.flush();
+  $('forgot-modal').classList.remove('open');
+  alert(t('pass_changed_login'));
 }
-function findInChat() {
-  if(!currentLbMsgId) return; closeLightbox();
-  const cid = currentLbChatId || (currentConvo ? currentConvo.id : chatIdWith(currentOtherId));
-  if(currentLbChatId===supportChatId())openSupport();
-  else if(currentLbChatId && currentLbChatId.includes('|')) openChat(currentLbChatId.split('|').find(x=>x!==DB.session));
-  else openConvoChat(cid);
-  setTimeout(() => { jumpToMsg(currentLbMsgId); }, 300);
+function sendSupport(){
+  const text = $('support-text').value.trim();
+  if(!text) return;
+  ensureSupportChat();
+  pushMessage(supportChatId(), {id:'m'+Date.now(), from:DB.session, text, ts:Date.now(), reactions:{}});
+  $('support-text').value = '';
+  $('support-modal').classList.remove('open');
+  alert(t('ticket_sent'));
 }
 
 /* ---------- Удаление чата ---------- */
-function askDeleteChat(){$('delchat-modal').classList.add('open');}
-function closeChatDeleteModal(){$('delchat-modal').classList.remove('open');}
-async function deleteChatForMe(){const h=DB.hiddenChats;h[DB.session]=h[DB.session]||[];h[DB.session].push(currentChatId);DB.hiddenChats=h;closeChatDeleteModal();await DB.flush();openMain();}
-async function deleteChatForAll(){if(!currentChatId)return closeChatDeleteModal();const chats=DB.chats;delete chats[currentChatId];DB.chats=chats;closeChatDeleteModal();await IDB.deleteChat(currentChatId).catch(()=>{});openMain();}
-
-/* ---------- Меню / настройки ---------- */
-function toggleDrawer(){$('main-drawer').classList.toggle('open');}
-function openMyProfile(){if(DB.session)openProfile(DB.session);}
-function openSettings(){
-  const u=me();if(!u)return;$('set-name').value=u.name||'';$('set-nick').value=u.nick||'';$('set-about').value=u.about||'';$('set-contact-cur').textContent=u.contact||'';
-  $('set-avatar').innerHTML=u.avatar?`<img src="${u.avatar}" alt="">`:esc((u.name||'?')[0].toUpperCase());
-  $('set-created').textContent=t('acc_created')+new Date(u.created).toLocaleString(DB.language||'ru');
-  ['find','lastseen','groups'].forEach(k=>{const seg=$('seg-'+k);if(!seg)return;seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===((u.privacy||{})[k]||'all')));});
-  $('set-dark').checked=DB.theme==='dark';$('set-sound').checked=DB.mute!=='1';$('set-notif').checked=DB.notif==='1';$('set-encrypt-all').checked=DB.encryption==='1';
-  
-  const fontVal = DB.fontSize || 'medium';
-  $('seg-font').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === fontVal));
-  
-  const wpVal = DB.wallpaper || 'default';
-  $('seg-wallpaper').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === wpVal));
-  
-  const alVal = DB.autoLoad || 'wifi';
-  $('seg-autoload').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === alVal));
-  
-  $('set-clickopen').checked = DB.clickOpen !== '0';
-  $('select-double-reaction').value = u.doubleTapReaction || '❤️';
-  
-  const langVal = DB.language || 'ru';
-  $('select-lang').value = langVal;
-
-  showScreen('scr-settings');
+function askDeleteChat(){
+  $('dc-title').textContent = t('del_chat_title');
+  $('dc-note').textContent = '';
+  $('delchat-modal').classList.add('open');
 }
-async function saveProfile(){
-  const u=me();if(!u)return;err('set-profile-err','');const users=DB.users;const acc=users.find(x=>x.id===u.id);
-  const newNick=$('set-nick').value.trim().toLowerCase();if(newNick&&newNick!==acc.nick){if(!/^[a-z0-9_\.]{3,}$/.test(newNick))return err('set-profile-err',t('nick_err'));if(users.some(x=>x.id!==acc.id&&x.nick===newNick))return err('set-profile-err',t('nick_taken'));acc.nick=newNick;}
-  acc.name=$('set-name').value.trim()||acc.name;acc.about=$('set-about').value.trim();DB.users=users;await DB.flush();
-  err('set-profile-err',t('saved')+' ✓');$('drawer-nick').textContent='@'+acc.nick;
+function closeChatDeleteModal(){ $('delchat-modal').classList.remove('open'); }
+async function deleteChatForMe(){
+  if(!currentChatId) return;
+  const h = DB.hiddenChats;
+  h[DB.session] = [...(h[DB.session]||[]), currentChatId];
+  DB.hiddenChats = h;
+  closeChatDeleteModal();
+  openMain();
 }
-async function changePassword(){
-  err('set-pass-err','');const u=me();if(!u)return;const cur=$('set-pass-cur').value,n1=$('set-pass-new').value,n2=$('set-pass-new2').value;
-  if(u.pass!==cur)return err('set-pass-err',t('cur_pass_wrong'));if(n1.length<8)return err('set-pass-err',t('pass_8'));if(n1!==n2)return err('set-pass-err',t('pass_mismatch'));
-  const owned={};for(const [cid,msgs] of Object.entries(DB.chats)){if(chatBelongsToUser(cid,u.id)){owned[cid]=[];for(const m of msgs)owned[cid].push(await decryptMessageFields(m));}}
-  const users=DB.users;users.find(x=>x.id===u.id).pass=n1;DB.users=users;await initEncryption(n1);
-  for(const [cid,msgs] of Object.entries(owned)){const shouldEncrypt=DB.encryption==='1'||DB.encryptedChats?.[cid]==='1';const next=[];for(const m of msgs)next.push(shouldEncrypt?await encryptMessageFields(m):m);DB.chats[cid]=next;}
-  await DB.flush();err('set-pass-err',t('pass_changed')+' ✓');$('set-pass-cur').value=$('set-pass-new').value=$('set-pass-new2').value='';
-}
-async function changeContact(){
-  err('set-contact-err','');const u=me();if(!u)return;const raw=$('set-contact').value.trim();if(!isEmail(raw)&&!isPhone(raw))return err('set-contact-err',t('invalid_contact'));
-  const norm=normContact(raw);if(DB.users.some(x=>x.id!==u.id&&normContact(x.contact).toLowerCase()===norm.toLowerCase()))return err('set-contact-err',t('contact_exists'));
-  if(!contactCodeState){contactCodeState={contact:norm,code:String(Math.floor(100000+Math.random()*900000))};$('set-demo-code').textContent=contactCodeState.code;$('set-contact-code-wrap').style.display='block';$('set-contact-btn').textContent=t('confirm_code');return;}
-  if($('set-contact-code').value.trim()!==contactCodeState.code)return err('set-contact-err',t('invalid_code'));
-  const users=DB.users;users.find(x=>x.id===u.id).contact=contactCodeState.contact;DB.users=users;contactCodeState=null;
-  $('set-contact-code-wrap').style.display='none';$('set-contact-btn').textContent=t('send_code');$('set-contact').value='';$('set-contact-cur').textContent=u.contact;await DB.flush();err('set-contact-err',t('contact_changed')+' ✓');
-}
-function setPrivacy(kind,val){
-  const u=me();if(!u)return;const users=DB.users;const acc=users.find(x=>x.id===u.id);acc.privacy=acc.privacy||{};acc.privacy[kind]=val;DB.users=users;
-  const seg=$('seg-'+kind);if(seg)seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===val));DB.flush();
+async function deleteChatForAll(){
+  if(!currentChatId) return;
+  const chats = DB.chats;
+  delete chats[currentChatId];
+  DB.chats = chats;
+  closeChatDeleteModal();
+  openMain();
 }
 
-/* ---------- Новые настройки ---------- */
-function setFontSize(size) {
-  DB.fontSize = size;
-  $('seg-font').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === size));
-  applyFontSize();
-  DB.flush();
+/* ---------- Drawer ---------- */
+function toggleDrawer(){
+  const d = $('main-drawer');
+  if(d) d.classList.toggle('open');
 }
-function setWallpaper(wp) {
-  DB.wallpaper = wp;
-  $('seg-wallpaper').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === wp));
-  applyWallpaper();
-  DB.flush();
-}
-function setAutoLoad(val) {
-  DB.autoLoad = val;
-  $('seg-autoload').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === val));
-  DB.flush();
-}
-function toggleClickOpen() {
-  DB.clickOpen = $('set-clickopen').checked ? '1' : '0';
-  DB.flush();
-}
-
-function toggleDarkSetting(){DB.theme=$('set-dark').checked?'dark':'light';applyTheme();DB.flush();}
-function toggleSound(){DB.mute=$('set-sound').checked?'0':'1';applyMute();DB.flush();}
-function toggleNotifSetting(){DB.notif=$('set-notif').checked?'1':'0';if(DB.notif==='1'&&'Notification' in window)Notification.requestPermission();DB.flush();}
-
-function toggleEncryptionAll(){
-  DB.encryption = $('set-encrypt-all').checked ? '1' : '0';
-  encryptEnabled = DB.encryption === '1';
-  DB.flush();
-}
-
-function openProfileSettings() {
-  $('profile-settings-modal').classList.add('open');
-  let cid = currentChatId || (currentOtherId ? chatIdWith(currentOtherId) : null) || (currentConvo ? currentConvo.id : null);
-  
-  // Проверяем, включено ли шифрование для этого чата (если оно не глобальное)
-  const chatEnc = DB.encryptedChats?.[cid] === '1';
-  $('set-encrypt-chat').checked = DB.encryption === '1' || chatEnc;
-  $('set-encrypt-chat').disabled = DB.encryption === '1'; // Если включено глобально, нельзя выключить тут
-}
-
-async function toggleChatEncryption() {
-  let cid = currentChatId || (currentOtherId ? chatIdWith(currentOtherId) : null) || (currentConvo ? currentConvo.id : null);
-  if (!cid) return;
-  
-  if (!DB.encryptedChats) DB.encryptedChats = {};
-  DB.encryptedChats[cid] = $('set-encrypt-chat').checked ? '1' : '0';
-  
-  // Если включаем для чата, нужно перешифровать старые сообщения (упрощенно - только новые)
-  // Для полной безопасности нужно перебрать DB.chats[cid] и пересохранить.
-  if ($('set-encrypt-chat').checked) {
-    if(!sessionKey) await initEncryption(me().pass);
-    const msgs = DB.chats[cid] || [];
-    for(let i = 0; i < msgs.length; i++) {
-        msgs[i] = await encryptMessageFields(msgs[i]);
-    }
-    DB.chats[cid] = msgs;
-  }
-  
-  await DB.flush();
-  $('profile-settings-modal').classList.remove('open');
-  renderMessages(); // Перерисовываем, если это открытый чат
-}
-
-function openForgot(){$('forgot-modal').classList.add('open');err('forgot-error','');}
-function forgotSendCode(){
-  err('forgot-error','');const raw=$('forgot-contact').value.trim();if(!isEmail(raw)&&!isPhone(raw))return err('forgot-error',t('invalid_contact'));
-  const v=normContact(raw).toLowerCase();const u=DB.users.find(x=>normContact(x.contact).toLowerCase()===v);if(!u)return err('forgot-error',t('user_not_found'));
-  if(u.deleted)return err('forgot-error',t('acc_deleted'));forgotCode=String(Math.floor(100000+Math.random()*900000));forgotAttempts=0;forgotContact=v;forgotCodeAt=Date.now();alert(t('recovery_code')+forgotCode);
-}
-async function forgotReset(){
-  err('forgot-error','');const raw=$('forgot-contact').value.trim();const v=normContact(raw).toLowerCase();const u=DB.users.find(x=>normContact(x.contact).toLowerCase()===v);
-  if(!u)return err('forgot-error',t('user_not_found'));if(u.deleted)return err('forgot-error',t('acc_deleted'));if(!forgotCode||v!==forgotContact||Date.now()-forgotCodeAt>10*60*1000){forgotCode=null;forgotContact=null;return err('forgot-error',t('get_code_first'));}if(forgotAttempts>=3)return err('forgot-error',t('too_many_attempts'));
-  if($('forgot-code').value.trim()!==forgotCode){forgotAttempts++;return err('forgot-error',t('invalid_code')+' '+ (3-forgotAttempts));}
-  const np=$('forgot-newpass').value;if(np.length<8)return err('forgot-error',t('pass_8'));
-  const hasEncryptedData=Object.entries(DB.chats).some(([cid,msgs])=>chatBelongsToUser(cid,u.id)&&Array.isArray(msgs)&&msgs.some(m=>{const has=x=>!!(x&&typeof x==='object'&&x.ct);return has(m.text)||has(m.media)||(Array.isArray(m.attachments)&&m.attachments.some(a=>has(a.media)));}));
-  if(hasEncryptedData)return err('forgot-error',t('recovery_encrypted_block'));
-  const users=DB.users;users.find(x=>x.id===u.id).pass=np;DB.users=users;await DB.flush();$('forgot-modal').classList.remove('open');forgotCode=null;forgotContact=null;forgotCodeAt=0;alert(t('pass_changed_login'));
-}
-function sendSupport(){const text=$('support-text').value.trim();if(!text)return;ensureSupportChat();pushMessage(supportChatId(),{id:'m'+Date.now(),from:DB.session,text,ts:Date.now(),reactions:{}});$('support-text').value='';alert(t('ticket_sent'));}
-
-/* ---------- Прокрутка чата ---------- */
-(function setupScrollButton() {
-  const messagesEl = $('messages'); if (!messagesEl) return;
-  const btn = document.createElement('button'); btn.className = 'scroll-down-btn'; btn.innerHTML = '↓';
-  btn.onclick = () => { messagesEl.scrollTo({ top: messagesEl.scrollHeight, behavior: 'smooth' }); btn.classList.remove('visible'); };
-  const chatScreen = $('scr-chat'); if (chatScreen) chatScreen.appendChild(btn);
-  messagesEl.addEventListener('scroll', () => {
-    const dist = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight;
-    if (dist > 150) btn.classList.add('visible'); else btn.classList.remove('visible');
-  });
-})();
 
 /* ---------- Таймеры ---------- */
 function startTimers(){
-  if(incomingTimer)clearInterval(incomingTimer);
-  incomingTimer=setInterval(()=>{
-    if(!DB.session)return;
-    if(currentChatId&&!currentConvo&&currentOtherId)updateChatHeader();
-    if(currentConvo)updateConvoHeader();
-    if($('scr-main').classList.contains('active'))renderList();
-    processScheduled().catch(()=>{});
+  if(incomingTimer) clearInterval(incomingTimer);
+  incomingTimer = setInterval(async ()=>{
     ping();
-  },5000);
+    await processScheduled();
+    if(currentChatId) renderMessages();
+    renderList();
+    updateTabBadge();
+  }, 5000);
 }
 
-// Keep the active account marker synchronously recoverable across reloads/navigation.
-window.addEventListener('pagehide', () => {
-  try { if (DB.session) localStorage.setItem('ml_session_fallback', DB.session); } catch (e) {}
-});
-
-/* ============================================================
-   BOOT
-   ============================================================ */
-(async function boot(){
-  try{
-    // IndexedDB is the primary store; localStorage is a synchronous recovery copy.
-    const fallbackSession = localStorage.getItem('ml_session_fallback') || localStorage.getItem('ml_session');
-    await DB.init();
-    const savedSession = fallbackSession || DB.session;
-    if (savedSession && DB.users.some(u => u.id === savedSession)) {
-      DB.session = savedSession;
-      localStorage.setItem('ml_session_fallback', savedSession);
-      await DB.flush();
-    }
-    
-    applyTheme();applyMute();applyFontSize();applyWallpaper();
-    setLanguage(DB.language);
-    
-    if('Notification' in window&&DB.notif==='1'&&Notification.permission==='default'){Notification.requestPermission();}
-    
-    // 4. Проверяем, есть ли такой пользователь
-    const currentUser = DB.users.find(u => u.id === DB.session);
-    
-    if(currentUser && !currentUser.deleted){
-      $('drawer-nick').textContent='@'+currentUser.nick;
-      ensureSupportChat();
-      encryptEnabled=(DB.encryption==='1');
-      openMain();
-      startTimers();
-    } else { 
-      // Если пользователь не найден, сбрасываем
-      DB.session=null; 
-      localStorage.removeItem('ml_session_fallback');
-      showScreen('scr-login'); 
-    }
-  } catch(e){ 
-    console.error('Boot failed:',e); 
-    showScreen('scr-login'); 
+/* ---------- Лайтбокс (заглушка) ---------- */
+function openLightbox(mid, idx){
+  const msgs = DB.chats[currentChatId] || [];
+  const m = msgs.find(x=>x.id===mid);
+  if(!m) return;
+  let media = null;
+  if(Array.isArray(m.attachments) && m.attachments[idx]) media = m.attachments[idx];
+  else if(m.media) media = { media: m.media, mediaType: m.mediaType };
+  if(!media) return;
+  const wrap = $('lb-media-wrap');
+  if(media.mediaType === 'video'){
+    wrap.innerHTML = `<video src="${media.media}" controls autoplay></video>`;
+  } else {
+    wrap.innerHTML = `<img src="${media.media}">`;
   }
-})();
+  $('lb-title').textContent = m.fileName || '';
+  $('lightbox').classList.add('open');
+  document.body.classList.add('lb-open');
+}
+function closeLightbox(e){
+  if(e && e.target !== e.currentTarget) return;
+  $('lightbox').classList.remove('open');
+  document.body.classList.remove('lb-open');
+  $('lb-media-wrap').innerHTML = '';
+}
+function lightboxNav(dir){ /* в заглушке не реализовано */ }
+function downloadMedia(){
+  const wrap = $('lb-media-wrap');
+  const el = wrap.querySelector('img,video');
+  if(!el) return;
+  const src = el.src;
+  const a = document.createElement('a');
+  a.href = src; a.download = 'media'; a.click();
+}
+function findInChat(){ closeLightbox(); }
 
+/* ---------- Resize desktop <-> mobile ---------- */
 window.addEventListener('resize', () => {
-  if (!DB.session) return;                    // не залогинен — пропускаем
+  if (!DB.session) return;
   if (isDesktop()) {
     document.body.classList.add('app-ready');
     if (currentChatId) document.body.classList.add('chat-open');
@@ -1610,3 +1555,16 @@ window.addEventListener('resize', () => {
     else showScreen('scr-main');
   }
 });
+
+/* ============================================================
+   Инициализация
+   ============================================================ */
+(async function init(){
+  await DB.init();
+  if (DB.session && DB.users.find(u => u.id === DB.session && !u.deleted)) {
+    await initEncryption(me()?.pass || '');
+    await enterApp();
+  } else {
+    showScreen('scr-login');
+  }
+})();
