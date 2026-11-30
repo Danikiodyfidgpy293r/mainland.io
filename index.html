@@ -315,7 +315,7 @@
 <!-- ============ ДЕСКТОПНЫЙ КАРКАС ============ -->
 <div class="desktop-shell" id="desktop-shell">
 
-  <!-- Колонка 1: Rail (только ПК) -->
+  <!-- Колонка 1: Rail -->
   <nav class="nav-rail" id="nav-rail">
     <button class="rail-btn active" data-view="chats" onclick="switchTab('chats')">💬<span>Все</span></button>
     <button class="rail-btn" data-view="contacts" onclick="switchTab('contacts')">👥<span>Контакты</span></button>
@@ -521,6 +521,8 @@
   </div>
   <div class="profile-card" id="profile-card"></div>
   <div id="convo-settings" class="convo-settings" style="display:none"></div>
+
+  <!-- Медиа-категории (скрываются для своего профиля) -->
   <div class="media-cats" id="media-cats">
     <div class="mcat active" id="mcat-media" onclick="switchMediaCat('media')" data-i18n="media">🖼 Медиа</div>
     <div class="mcat" id="mcat-voice" onclick="switchMediaCat('voice')" data-i18n="voice">🎤 Голосовые</div>
@@ -529,8 +531,12 @@
   </div>
   <div class="media-grid" id="media-grid"></div>
   <div class="links-list" id="links-list" style="display:none"></div>
+
+  <!-- Действия в профиле: QR и ник для себя; «Открыть чат» для другого -->
   <div class="profile-actions" id="profile-actions">
-    <button class="danger" id="profile-chat-btn" style="width:auto;padding:10px 24px;" onclick="openChat(currentOtherId)" data-i18n="open_chat">💬 Открыть чат</button>
+    <button class="ghost profile-qr-btn" onclick="showQR(DB.session)" data-i18n="qr">🔳 Мой QR-код</button>
+    <button class="ghost profile-nick-btn" onclick="copyNick(me()?.nick||'')" data-i18n="copy_nick">📋 Скопировать ник</button>
+    <button class="danger profile-chat-btn" id="profile-chat-btn" style="width:auto;padding:10px 24px;" onclick="openChat(currentOtherId)" data-i18n="open_chat">💬 Открыть чат</button>
   </div>
 </div>
 
