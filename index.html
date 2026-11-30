@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#5b6cff">
+<meta name="theme-color" content="#7b61ff">
 <title>Mainland</title>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -249,19 +249,28 @@
 </div>
 
 <!-- ============ АВТОРИЗАЦИЯ ============ -->
-<div class="screen active" id="scr-login">
-  <div class="card">
-    <div class="logo">Mainland</div><div class="subtitle" data-i18n="welcome_back">С возвращением!</div>
-    <h2 data-i18n="login">Вход</h2>
-    <label data-i18n="phone_or_email">Номер телефона или email</label>
-    <input id="login-id" autocomplete="username" placeholder="+7 999 000-00-00 или email@mail.ru">
+<div class="login-bg screen active" id="scr-login">
+  <div class="login-card">
+    <div class="login-logo">Max</div>
+    <h2 class="login-title">С каким номером телефона<br>хотите войти?</h2>
+    <div class="phone-input-wrap">
+      <span class="phone-flag">🇷🇺</span>
+      <span class="phone-code">+7</span>
+      <input id="login-id" class="phone-input" type="tel" autocomplete="username" placeholder="123 456 78 90">
+    </div>
+    <div class="login-hint">Для входа нужен номер страны из списка — нажмите на флаг, чтобы выбрать</div>
     <label data-i18n="password">Пароль</label>
     <input id="login-pass" type="password" autocomplete="current-password" placeholder="••••••••">
-    <button onclick="doLogin()" data-i18n="login_btn">Войти</button>
-    <div class="forgot-link" onclick="openForgot()" data-i18n="forgot_pass">Забыли пароль?</div>
+    <button class="login-btn" onclick="doLogin()" data-i18n="login_btn">Продолжить</button>
+    <div class="login-links">
+      <span onclick="openForgot()" data-i18n="forgot_pass">Забыли пароль?</span>
+      <span> · </span>
+      <a onclick="showScreen('scr-reg-step1')" data-i18n="register">Регистрация</a>
+    </div>
     <div class="error" id="login-err"></div>
-    <div class="link"><span data-i18n="no_account">Нет аккаунта?</span> <a onclick="showScreen('scr-reg-step1')" data-i18n="register">Зарегистрироваться</a></div>
+    <div class="login-qr">Войти по QR-коду</div>
   </div>
+  <div class="login-footer">Нажимая «Продолжить», вы принимаете <b>политику конфиденциальности</b>, <b>пользовательское соглашение</b> и <b>правила персональных рекомендаций</b></div>
 </div>
 
 <div class="screen" id="scr-reg-step1">
@@ -303,63 +312,74 @@
   </div>
 </div>
 
-<!-- ============ ГЛАВНЫЙ ИНТЕРФЕЙС ============ -->
-<div class="screen app" id="scr-main">
-  <div class="app-header">
-    <button class="menu-toggle" onclick="toggleDrawer()">⋯</button>
-    <div class="brand-title">Mainland</div>
-    <div class="header-actions">
-      <button class="theme-btn" id="mute-btn" onclick="toggleMute()">🔊</button>
-      <button class="theme-btn" id="theme-btn" onclick="toggleTheme()">☾</button>
-    </div>
-    <div class="drawer" id="main-drawer">
-      <div class="drawer-user" onclick="openMyProfile();toggleDrawer()">👤 <span id="drawer-nick">Мой профиль</span></div>
-      <button onclick="openMyProfile();toggleDrawer()" data-i18n="my_profile">👤 Мой профиль / QR</button>
-      <button onclick="openSettings();toggleDrawer()" data-i18n="settings">⚙️ Настройки</button>
-      <button onclick="openSupport();toggleDrawer()" data-i18n="support">🛟 Техническая поддержка</button>
-      <button onclick="doLogout();toggleDrawer()" data-i18n="logout">↪ Выйти</button>
-    </div>
-  </div>
-  <div class="tabs">
-    <div class="tab active" id="tab-chats" onclick="switchTab('chats')" data-i18n="chats">💬 Чаты <span class="tab-badge" id="tab-badge"></span></div>
-    <div class="tab" id="tab-contacts" onclick="switchTab('contacts')" data-i18n="contacts">👥 Контакты</div>
-    <div class="tab" id="tab-search" onclick="switchTab('search')" data-i18n="search">🔍 Поиск</div>
-  </div>
-  <div class="search-box" id="search-box-wrap"><input id="search-input" placeholder="Найти по нику..." oninput="renderList()" data-i18n-placeholder="search_placeholder"></div>
-  <div class="create-row" id="create-row" style="display:none;">
-    <button class="ghost" style="margin:0;" onclick="openCreate('group')" data-i18n="create_group">＋ Создать группу</button>
-    <button class="ghost" style="margin:0;" onclick="openCreate('channel')" data-i18n="create_channel">＋ Создать канал</button>
-  </div>
-  <div class="list" id="list"></div>
-</div>
+<!-- ============ ДЕСКТОПНЫЙ КАРКАС ============ -->
+<div class="desktop-shell" id="desktop-shell">
 
-<!-- ============ ЧАТ ============ -->
-<div class="screen app" id="scr-chat">
-  <div class="chat-header" id="chat-header" onclick="openChatProfile()">
-    <button class="back" onclick="event.stopPropagation();openMain()">←</button>
-    <div class="avatar" id="chat-avatar"><span id="chat-avatar-inner"></span><div class="dot" id="chat-dot"></div></div>
-    <div class="chat-title-block"><div class="name" id="chat-name"></div><div class="sub" id="chat-sub"></div></div>
-    <button class="header-btn" onclick="event.stopPropagation();askDeleteChat()" title="Удалить чат">🗑</button>
+  <!-- Колонка 1: Rail (только ПК) -->
+  <nav class="nav-rail" id="nav-rail">
+    <button class="rail-btn active" data-view="chats" onclick="switchTab('chats')">💬<span>Все</span></button>
+    <button class="rail-btn" data-view="contacts" onclick="switchTab('contacts')">👥<span>Контакты</span></button>
+    <button class="rail-btn" data-view="search" onclick="switchTab('search')">🔍<span>Поиск</span></button>
+    <div class="rail-spacer"></div>
+    <button class="rail-btn" onclick="openSettings()" title="Настройки">⚙️<span>Настройки</span></button>
+  </nav>
+
+  <!-- Колонка 2: Список чатов -->
+  <div class="screen app" id="scr-main">
+    <div class="app-header">
+      <button class="menu-toggle" onclick="toggleDrawer()">⋯</button>
+      <div class="brand-title">Mainland</div>
+      <div class="header-actions">
+        <button class="theme-btn" id="mute-btn" onclick="toggleMute()">🔊</button>
+        <button class="theme-btn" id="theme-btn" onclick="toggleTheme()">☾</button>
+      </div>
+      <div class="drawer" id="main-drawer">
+        <div class="drawer-user" onclick="openMyProfile();toggleDrawer()">👤 <span id="drawer-nick">Мой профиль</span></div>
+        <button onclick="openMyProfile();toggleDrawer()" data-i18n="my_profile">👤 Мой профиль / QR</button>
+        <button onclick="openSettings();toggleDrawer()" data-i18n="settings">⚙️ Настройки</button>
+        <button onclick="openSupport();toggleDrawer()" data-i18n="support">🛟 Техническая поддержка</button>
+        <button onclick="doLogout();toggleDrawer()" data-i18n="logout">↪ Выйти</button>
+      </div>
+    </div>
+    <div class="tabs">
+      <div class="tab active" id="tab-chats" onclick="switchTab('chats')" data-i18n="chats">💬 Чаты <span class="tab-badge" id="tab-badge"></span></div>
+      <div class="tab" id="tab-contacts" onclick="switchTab('contacts')" data-i18n="contacts">👥 Контакты</div>
+      <div class="tab" id="tab-search" onclick="switchTab('search')" data-i18n="search">🔍 Поиск</div>
+    </div>
+    <div class="search-box" id="search-box-wrap"><input id="search-input" placeholder="Найти по нику..." oninput="renderList()" data-i18n-placeholder="search_placeholder"></div>
+    <div class="create-row" id="create-row" style="display:none;">
+      <button class="ghost" style="margin:0;" onclick="openCreate('group')" data-i18n="create_group">＋ Создать группу</button>
+      <button class="ghost" style="margin:0;" onclick="openCreate('channel')" data-i18n="create_channel">＋ Создать канал</button>
+    </div>
+    <div class="list" id="list"></div>
   </div>
-  <div class="messages" id="messages"></div>
-  <div class="reply-bar" id="reply-bar"></div>
-  
-  <!-- ИСПРАВЛЕННЫЙ КОМПОЗЕР -->
-  <div class="composer">
-    <input type="file" id="file-input" accept="image/*,video/*" multiple onchange="selectMedia(this)">
-    <input type="file" id="doc-input" multiple onchange="sendDocuments(this)">
-    <input type="file" id="avatar-input" accept="image/*" onchange="saveAvatar(this)">
-    
-    <button class="attach" onclick="openAttach()" title="Прикрепить">📎</button>
-    
-    <input type="text" id="msg-input" placeholder="Сообщение..." oninput="handleTyping()" onkeydown="if(event.key==='Enter')sendMsg()" data-i18n-placeholder="msg_placeholder">
-    
-    <div class="composer-actions">
-      <button class="attach-icon" id="btn-voice" title="Голосовое">🎤</button>
-      <button class="attach-icon" id="btn-video" title="Видеосообщение">📹</button>
-      <button id="btn-send" onclick="sendMsg()">➤</button>
+
+  <!-- Колонка 3: Чат -->
+  <div class="screen app" id="scr-chat">
+    <div class="chat-header" id="chat-header" onclick="openChatProfile()">
+      <button class="back" onclick="event.stopPropagation();openMain()">←</button>
+      <div class="avatar" id="chat-avatar"><span id="chat-avatar-inner"></span><div class="dot" id="chat-dot"></div></div>
+      <div class="chat-title-block"><div class="name" id="chat-name"></div><div class="sub" id="chat-sub"></div></div>
+      <button class="header-btn" onclick="event.stopPropagation();askDeleteChat()" title="Удалить чат">🗑</button>
+    </div>
+    <div class="messages" id="messages"></div>
+    <div class="reply-bar" id="reply-bar"></div>
+
+    <!-- КОМПОЗЕР -->
+    <div class="composer">
+      <input type="file" id="file-input" accept="image/*,video/*" multiple onchange="selectMedia(this)">
+      <input type="file" id="doc-input" multiple onchange="sendDocuments(this)">
+      <input type="file" id="avatar-input" accept="image/*" onchange="saveAvatar(this)">
+      <button class="attach" onclick="openAttach()" title="Прикрепить">📎</button>
+      <input type="text" id="msg-input" placeholder="Сообщение..." oninput="handleTyping()" onkeydown="if(event.key==='Enter')sendMsg()" data-i18n-placeholder="msg_placeholder">
+      <div class="composer-actions">
+        <button class="attach-icon" id="btn-voice" title="Голосовое">🎤</button>
+        <button class="attach-icon" id="btn-video" title="Видеосообщение">📹</button>
+        <button id="btn-send" onclick="sendMsg()">➤</button>
+      </div>
     </div>
   </div>
+
 </div>
 
 <!-- ============ НАСТРОЙКИ ============ -->
@@ -418,7 +438,7 @@
         <button data-v="none" onclick="setPrivacy('groups','none')" data-i18n="none">Никто</button>
       </div>
     </div>
-    
+
     <div class="set-section">
       <div class="set-title" data-i18n="appearance">💬 Оформление чата</div>
       <label class="set-label" data-i18n="font_size">Размер шрифта</label>
@@ -440,8 +460,7 @@
       <label class="switch-row"><span data-i18n="sound_notif">🔊 Звук уведомлений</span><span class="sw"><input type="checkbox" id="set-sound" onchange="toggleSound()"><i></i></span></label>
       <label class="switch-row"><span data-i18n="browser_notif">🖥 Браузерные уведомления</span><span class="sw"><input type="checkbox" id="set-notif" onchange="toggleNotifSetting()"><i></i></span></label>
       <label class="switch-row"><span data-i18n="dark_theme">🌙 Тёмная тема</span><span class="sw"><input type="checkbox" id="set-dark" onchange="toggleDarkSetting()"><i></i></span></label>
-      
-      <!-- Обновленное шифрование -->
+
       <div class="set-title" data-i18n="encryption" style="margin-top:14px; margin-bottom:8px;">🔐 Шифрование данных</div>
       <label class="switch-row">
         <span data-i18n="encrypt_all">🔒 Шифровать всё</span>
