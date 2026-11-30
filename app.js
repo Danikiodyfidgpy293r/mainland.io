@@ -1,4 +1,5 @@
 let currentLbChatId = null;
+const isDesktop = () => window.matchMedia('(min-width: 900px)').matches;
 /* ============================================================
    I18N (Локализация)
    ============================================================ */
@@ -64,7 +65,12 @@ const TRANSLATIONS = {
     geo_lat: "Широта (например, 55.7558)", geo_lon: "Долгота (например, 37.6173)", detect_geo: "📍 Определить мое местоположение",
     geo_location: "Местоположение", geo_coords: "Координаты: ", geo_click_map: "Нажмите, чтобы открыть на карте",
     contact_sent: "Контакт", click_to_write: "Нажмите, чтобы написать",
-    chat_settings: "Настройки чата", encrypt_all: "🔒 Шифровать всё", encrypt_note: "Если выключено, вы можете включить шифрование отдельно для конкретных чатов в их профиле.", encrypt_this_chat: "🔐 Шифровать этот чат"
+    chat_settings: "Настройки чата", encrypt_all: "🔒 Шифровать всё", encrypt_note: "Если выключено, вы можете включить шифрование отдельно для конкретных чатов в их профиле.", encrypt_this_chat: "🔐 Шифровать этот чат",
+    all_chats: "Все", new_chats: "Новые", channels_tab: "Каналы",
+    login_title: "С каким номером телефона<br>хотите войти?",
+    login_hint: "Для входа нужен номер страны из списка — нажмите на флаг, чтобы выбрать",
+    login_qr: "Войти по QR-коду",
+    login_footer: 'Нажимая «Продолжить», вы принимаете <b>политику конфиденциальности</b>, <b>пользовательское соглашение</b> и <b>правила персональных рекомендаций</b>'
   },
   en: {
     welcome_back:"Welcome back!", login:"Log in", phone_or_email:"Phone number or email", password:"Password", login_btn:"Log in", forgot_pass:"Forgot password?", no_account:"No account?", register:"Register",
@@ -123,7 +129,12 @@ const TRANSLATIONS = {
     geo_lat: "Latitude (e.g., 40.7128)", geo_lon: "Longitude (e.g., -74.0060)", detect_geo: "📍 Detect my location",
     geo_location: "Location", geo_coords: "Coordinates: ", geo_click_map: "Click to open on map",
     contact_sent: "Contact", click_to_write: "Click to write",
-    chat_settings: "Chat settings", encrypt_all: "🔒 Encrypt all", encrypt_note: "If off, you can enable encryption for specific chats in their profile.", encrypt_this_chat: "🔐 Encrypt this chat"
+    chat_settings: "Chat settings", encrypt_all: "🔒 Encrypt all", encrypt_note: "If off, you can enable encryption for specific chats in their profile.", encrypt_this_chat: "🔐 Encrypt this chat",
+    all_chats: "All", new_chats: "New", channels_tab: "Channels",
+    login_title: "Which phone number<br>would you like to use to log in?",
+    login_hint: "To log in, you need a country code from the list — tap the flag to choose",
+    login_qr: "Log in with QR code",
+    login_footer: 'By clicking "Continue," you accept the <b>privacy policy</b>, <b>user agreement</b>, and <b>personal recommendation rules</b>'
   }
 };
 
@@ -459,7 +470,9 @@ function deleteAccount(){
 async function enterApp(){
   const u=me();if(!u||u.deleted)return doLogout();
   $('drawer-nick').textContent='@'+u.nick;if('Notification' in window&&Notification.permission==='default')Notification.requestPermission();
-  ensureSupportChat();await DB.flush();await processScheduled();applyTheme();applyMute();applyFontSize();applyWallpaper();setLanguage(DB.language);openMain();startTimers();
+   ensureSupportChat();await DB.flush();await processScheduled();applyTheme();applyMute();applyFontSize();applyWallpaper();setLanguage(DB.language);
+  document.body.classList.add('app-ready');
+  openMain();startTimers();
 }
 
 /* ============================================================
@@ -468,12 +481,24 @@ async function enterApp(){
 function openMain(){
   if(me()&&me().deleted)return doLogout();
   currentChatId=null;currentConvo=null;currentOtherId=null;cancelReply();
-  showScreen('scr-main');renderList();updateTabBadge();
+  if (isDesktop()) {
+    document.body.classList.remove('chat-open');
+    renderList();updateTabBadge();
+  } else {
+    showScreen('scr-main');renderList();updateTabBadge();
+  }
 }
 function switchTab(tab){
-  currentTab=tab;document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));$('tab-'+tab).classList.add('active');
-  $('search-box-wrap').style.display=(tab==='chats')?'none':'block';$('create-row').style.display=(tab==='search')?'flex':'none';
-  $('search-input').placeholder=tab==='contacts'?t('search_contacts'):t('search_placeholder');renderList();
+  currentTab=tab;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  const tabEl = $('tab-'+tab); if(tabEl) tabEl.classList.add('active');
+  document.querySelectorAll('.rail-btn[data-view]').forEach(b=>{
+    b.classList.toggle('active', b.getAttribute('data-view')===tab);
+  });
+  $('search-box-wrap').style.display=(tab==='chats')?'none':'block';
+  $('create-row').style.display=(tab==='search')?'flex':'none';
+  $('search-input').placeholder=tab==='contacts'?t('search_contacts'):t('search_placeholder');
+  renderList();
 }
 function statusBadge(uid){
   if(uid==='support')return `<div class="sub">${t('support_private')}</div>`;
@@ -558,7 +583,14 @@ function openConvoChat(cid){
   $('chat-avatar').classList.remove('deleted');$('chat-avatar').classList.add('sq');$('chat-dot').style.display='none';
   $('chat-avatar-inner').innerHTML=convoAvatarHTML(convo);$('chat-name').textContent=convo.title;updateConvoHeader();
   const inp=$('msg-input');if(!canPostHere()){inp.disabled=true;inp.placeholder=t('channel_only_owner');}else{inp.disabled=false;inp.placeholder=t('msg_placeholder');}
-  showScreen('scr-chat');renderMessages();updateTabBadge();
+   if (isDesktop()) {
+    document.body.classList.add('chat-open');
+    renderMessages();
+  } else {
+    showScreen('scr-chat');
+    renderMessages();
+  }
+   updateTabBadge();
 }
 function updateConvoHeader(){
   if(!currentConvo)return;const c=currentConvo;const n=c.members.length;const onlineN=c.members.filter(id=>isOnline(id)).length;
@@ -575,13 +607,26 @@ function openChat(otherId){
   currentOtherId=otherId;currentConvo=null;currentChatId=chatIdWith(otherId);newMessagesBoundary=(DB.read[DB.session]||{})[currentChatId]||0;unhideChat(currentChatId);markRead(currentChatId);
   const u=DB.users.find(x=>x.id===otherId);if(!u)return;$('chat-name').textContent=u.name;updateChatHeader();cancelReply();
   const inp=$('msg-input');if(u.deleted){inp.disabled=true;inp.placeholder=t('cannot_send_deleted');}else{inp.disabled=false;inp.placeholder=t('msg_placeholder');}
-  showScreen('scr-chat');renderMessages();updateTabBadge();
+  if (isDesktop()) {
+    document.body.classList.add('chat-open');
+    renderMessages();
+  } else {
+    showScreen('scr-chat');
+    renderMessages();
+  }
+  updateTabBadge();
 }
 function openSupport(){
   ensureSupportChat();currentConvo=null;currentOtherId='support';currentChatId=supportChatId();markRead(supportChatId());
   $('chat-name').textContent=t('support');$('chat-sub').textContent=t('support_private');$('chat-sub').style.color='var(--muted)';
   $('chat-avatar-inner').innerHTML='🛟';$('chat-avatar').classList.add('sq');$('chat-avatar').classList.remove('deleted');$('chat-dot').style.display='none';
-  $('msg-input').disabled=false;$('msg-input').placeholder=t('describe_problem');showScreen('scr-chat');renderMessages();
+  $('msg-input').disabled=false;$('msg-input').placeholder=t('describe_problem'); if (isDesktop()) {
+    document.body.classList.add('chat-open');
+    renderMessages();
+  } else {
+    showScreen('scr-chat');
+    renderMessages();
+  }
 }
 function updateChatHeader(){
   if(currentChatId===supportChatId())return;const u=DB.users.find(x=>x.id===currentOtherId);if(!u)return;
@@ -1552,3 +1597,16 @@ window.addEventListener('pagehide', () => {
     showScreen('scr-login'); 
   }
 })();
+
+window.addEventListener('resize', () => {
+  if (!DB.session) return;                    // не залогинен — пропускаем
+  if (isDesktop()) {
+    document.body.classList.add('app-ready');
+    if (currentChatId) document.body.classList.add('chat-open');
+    else document.body.classList.remove('chat-open');
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  } else {
+    if (currentChatId) showScreen('scr-chat');
+    else showScreen('scr-main');
+  }
+});
