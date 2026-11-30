@@ -157,6 +157,15 @@
   </div>
 </div>
 
+<div class="modal-overlay" id="ttl-modal" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="modal">
+    <h3>Временное сообщение</h3>
+    <div class="del-note">Через выбранное время сообщение удалится у всех.</div>
+    <div id="ttl-options" class="ttl-options"></div>
+    <button class="modal-close" onclick="$('ttl-modal').classList.remove('open')">Отмена</button>
+  </div>
+</div>
+
 <div class="modal-overlay" id="forgot-modal">
   <div class="modal">
     <h3 data-i18n="restore_acc">Восстановление аккаунта</h3>
@@ -226,7 +235,6 @@
   </div>
 </div>
 
-<!-- ЛАЙТБОКС -->
 <div class="lightbox" id="lightbox" onclick="closeLightbox(event)">
   <div class="lb-header">
     <button class="lb-btn" onclick="closeLightbox(event)">✕</button>
@@ -246,7 +254,7 @@
 <!-- ============ АВТОРИЗАЦИЯ ============ -->
 <div class="login-bg screen active" id="scr-login">
   <div class="login-card">
-    <div class="login-logo">MainLand</div>
+    <div class="login-logo">Max</div>
     <h2 class="login-title">С каким номером телефона<br>хотите войти?</h2>
     <div class="phone-input-wrap">
       <span class="phone-flag">🇷🇺</span>
@@ -365,7 +373,7 @@
       <div class="composer-actions">
         <button class="attach-icon" id="btn-voice" title="Голосовое">🎤</button>
         <button class="attach-icon" id="btn-video" title="Видеосообщение">📹</button>
-        <button id="btn-send" onclick="sendMsg()">➤</button>
+        <button id="btn-send" title="Отправить">➤</button>
       </div>
     </div>
   </div>
@@ -453,7 +461,6 @@
       <label class="switch-row"><span data-i18n="sound_notif">🔊 Звук уведомлений</span><span class="sw"><input type="checkbox" id="set-sound" onchange="toggleSound()"><i></i></span></label>
       <label class="switch-row"><span data-i18n="browser_notif">🖥 Браузерные уведомления</span><span class="sw"><input type="checkbox" id="set-notif" onchange="toggleNotifSetting()"><i></i></span></label>
       <label class="switch-row"><span data-i18n="dark_theme">🌙 Тёмная тема</span><span class="sw"><input type="checkbox" id="set-dark" onchange="toggleDarkSetting()"><i></i></span></label>
-
       <div class="set-title" data-i18n="encryption" style="margin-top:14px; margin-bottom:8px;">🔐 Шифрование данных</div>
       <label class="switch-row">
         <span data-i18n="encrypt_all">🔒 Шифровать всё</span>
