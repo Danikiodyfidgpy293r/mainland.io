@@ -65,7 +65,6 @@
   <div class="modal"><h3 data-i18n="add_members">Добавить участников</h3><div class="list" id="member-list"></div><button class="modal-close" onclick="$('member-modal').classList.remove('open')" data-i18n="done">Готово</button></div>
 </div>
 
-<!-- Выбор контакта -->
 <div class="modal-overlay" id="contact-picker-modal" onclick="if(event.target===this)this.classList.remove('open')">
   <div class="modal">
     <h3 data-i18n="pick_contact">Отправить контакт</h3>
@@ -74,7 +73,6 @@
   </div>
 </div>
 
-<!-- Выбор локации -->
 <div class="modal-overlay" id="location-modal" onclick="if(event.target===this)this.classList.remove('open')">
   <div class="modal">
     <h3 data-i18n="send_geo">Отправить геолокацию</h3>
@@ -91,7 +89,6 @@
   </div>
 </div>
 
-<!-- Настройки профиля/чата -->
 <div class="modal-overlay" id="profile-settings-modal" onclick="if(event.target===this)this.classList.remove('open')">
   <div class="modal">
     <h3 data-i18n="chat_settings">Настройки чата</h3>
@@ -130,7 +127,6 @@
     <button class="modal-close" onclick="closeAttach()" data-i18n="close">Закрыть</button>
   </div>
 </div>
-
 
 <div class="modal-overlay" id="poll-modal" onclick="if(event.target===this)closePollComposer()">
   <div class="modal">
@@ -213,7 +209,6 @@
   </div>
 </div>
 
-
 <div class="modal-overlay" id="avatar-viewer" onclick="if(event.target===this)closeAvatarViewer()">
   <div class="modal" style="max-width:520px;text-align:center;">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
@@ -249,9 +244,9 @@
 </div>
 
 <!-- ============ АВТОРИЗАЦИЯ ============ -->
-<div class="screen active" id="scr-login">
+<div class="login-bg screen active" id="scr-login">
   <div class="login-card">
-    <div class="login-logo">MainLand</div>
+    <div class="login-logo">Max</div>
     <h2 class="login-title">С каким номером телефона<br>хотите войти?</h2>
     <div class="phone-input-wrap">
       <span class="phone-flag">🇷🇺</span>
@@ -314,8 +309,6 @@
 
 <!-- ============ ДЕСКТОПНЫЙ КАРКАС ============ -->
 <div class="desktop-shell" id="desktop-shell">
-
-  <!-- Колонка 1: Rail -->
   <nav class="nav-rail" id="nav-rail">
     <button class="rail-btn active" data-view="chats" onclick="switchTab('chats')">💬<span>Все</span></button>
     <button class="rail-btn" data-view="contacts" onclick="switchTab('contacts')">👥<span>Контакты</span></button>
@@ -324,7 +317,6 @@
     <button class="rail-btn" onclick="openSettings()" title="Настройки">⚙️<span>Настройки</span></button>
   </nav>
 
-  <!-- Колонка 2: Список чатов -->
   <div class="screen app" id="scr-main">
     <div class="app-header">
       <button class="menu-toggle" onclick="toggleDrawer()">⋯</button>
@@ -354,7 +346,6 @@
     <div class="list" id="list"></div>
   </div>
 
-  <!-- Колонка 3: Чат -->
   <div class="screen app" id="scr-chat">
     <div class="chat-header" id="chat-header" onclick="openChatProfile()">
       <button class="back" onclick="event.stopPropagation();openMain()">←</button>
@@ -365,7 +356,6 @@
     <div class="messages" id="messages"></div>
     <div class="reply-bar" id="reply-bar"></div>
 
-    <!-- КОМПОЗЕР -->
     <div class="composer">
       <input type="file" id="file-input" accept="image/*,video/*" multiple onchange="selectMedia(this)">
       <input type="file" id="doc-input" multiple onchange="sendDocuments(this)">
@@ -379,12 +369,15 @@
       </div>
     </div>
   </div>
-
 </div>
 
 <!-- ============ НАСТРОЙКИ ============ -->
 <div class="screen app" id="scr-settings">
-  <div class="chat-header" style="cursor:default;"><button class="back" onclick="openMain()">←</button><div style="font-weight:700" data-i18n="settings">⚙️ Настройки</div></div>
+  <div class="chat-header" style="cursor:default;">
+    <button class="back" onclick="openMain()">←</button>
+    <div style="font-weight:700;flex:1;" data-i18n="settings">⚙️ Настройки</div>
+    <button class="header-btn" onclick="openMain()" title="Закрыть" style="margin-left:auto;">✕</button>
+  </div>
   <div class="settings-body">
     <div class="set-section">
       <div class="set-title" data-i18n="profile">👤 Профиль</div>
@@ -516,13 +509,13 @@
 <div class="screen app" id="scr-profile">
   <div class="chat-header" style="cursor:default;">
     <button class="back" onclick="openMain()">←</button>
-    <div style="font-weight:700" id="profile-header-title" data-i18n="profile">Профиль</div>
+    <div style="font-weight:700;flex:1;" id="profile-header-title" data-i18n="profile">Профиль</div>
     <button class="header-btn" onclick="openProfileSettings()" style="margin-left:auto;">⚙️</button>
+    <button class="header-btn" onclick="openMain()" title="Закрыть">✕</button>
   </div>
   <div class="profile-card" id="profile-card"></div>
   <div id="convo-settings" class="convo-settings" style="display:none"></div>
 
-  <!-- Медиа-категории (скрываются для своего профиля) -->
   <div class="media-cats" id="media-cats">
     <div class="mcat active" id="mcat-media" onclick="switchMediaCat('media')" data-i18n="media">🖼 Медиа</div>
     <div class="mcat" id="mcat-voice" onclick="switchMediaCat('voice')" data-i18n="voice">🎤 Голосовые</div>
@@ -532,10 +525,9 @@
   <div class="media-grid" id="media-grid"></div>
   <div class="links-list" id="links-list" style="display:none"></div>
 
-  <!-- Действия в профиле: QR и ник для себя; «Открыть чат» для другого -->
   <div class="profile-actions" id="profile-actions">
-    <button class="ghost profile-qr-btn" onclick="showQR(DB.session)" data-i18n="qr">🔳 Мой QR-код</button>
-    <button class="ghost profile-nick-btn" onclick="copyNick(me()?.nick||'')" data-i18n="copy_nick">📋 Скопировать ник</button>
+    <button class="ghost profile-qr-btn" onclick="showQR(DB.session)" data-i18n="my_qr">🔳 Мой QR-код</button>
+    <button class="ghost profile-nick-btn" onclick="copyNick(me()?.nick||'')" data-i18n="copy_my_nick">📋 Скопировать ник</button>
     <button class="danger profile-chat-btn" id="profile-chat-btn" style="width:auto;padding:10px 24px;" onclick="openChat(currentOtherId)" data-i18n="open_chat">💬 Открыть чат</button>
   </div>
 </div>
