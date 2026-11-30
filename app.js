@@ -542,6 +542,7 @@ async function enterApp(){
 function openMain(){
   if(me()&&me().deleted)return doLogout();
   currentChatId=null;currentConvo=null;currentOtherId=null;cancelReply();
+  ['scr-settings','scr-profile'].forEach(id=>{const el=$(id);if(el)el.classList.remove('active')});
   if (isDesktop()) {
     document.body.classList.remove('chat-open');
     renderList();updateTabBadge();
@@ -721,6 +722,11 @@ function openSavedProfile(){
   const qrBtn=document.querySelector('.profile-qr-btn');if(qrBtn)qrBtn.style.display='none';
   const nickBtn=document.querySelector('.profile-nick-btn');if(nickBtn)nickBtn.style.display='none';
   const chatBtn=$('profile-chat-btn');if(chatBtn)chatBtn.style.display='none';
+     if (isDesktop()) {
+    const el=$('scr-profile'); if(el) el.classList.add('active');
+  } else {
+    showScreen('scr-profile');
+  }
 }
 function openSupportProfile(){
   showScreen('scr-profile');
@@ -732,8 +738,19 @@ function openSupportProfile(){
   const qrBtn=document.querySelector('.profile-qr-btn');if(qrBtn)qrBtn.style.display='none';
   const nickBtn=document.querySelector('.profile-nick-btn');if(nickBtn)nickBtn.style.display='none';
   const chatBtn=$('profile-chat-btn');if(chatBtn)chatBtn.style.display='none';
+     if (isDesktop()) {
+    const el=$('scr-profile'); if(el) el.classList.add('active');
+  } else {
+    showScreen('scr-profile');
+  }
 }
-
+function openProfileSettings {
+   const cid = currentChatId;
+   if(!cid) return;
+   const enc = DB.encryptedChats?.[cid] === '1' || DB.encryption === '1';
+   $('set-encrypt-chat').checked = enc;
+   $('profile-settings-modal').classList.add('open');
+}
 /* ---------- Сообщения ---------- */
 async function renderMessages(){
   const renderCid=currentChatId;if(!renderCid)return;let raw=(DB.chats[renderCid]||[]).filter(m=>!(m.deletedFor||[]).includes(DB.session));if(currentConvo?.settings?.history==='hidden'&&currentConvo.ownerId!==DB.session&&!isConvoAdmin(currentConvo)){const joined=currentConvo.joinedAt?.[DB.session]||Date.now();raw=raw.filter(m=>m.ts>=joined);}const box=$('messages');box.innerHTML='';
@@ -1339,7 +1356,11 @@ function openProfile(uid){
   $('convo-settings').style.display = 'none';
   $('convo-settings').innerHTML = '';
 
-  showScreen('scr-profile');
+    if (isDesktop()) {
+    const el=$('scr-profile'); if(el) el.classList.add('active');
+  } else {
+    showScreen('scr-profile');
+  }
 }
 
 function openMyProfile(){
@@ -1366,7 +1387,11 @@ function openConvoProfile(cid){
   renderProfileMedia();
   // Заглушка convo settings
   $('convo-settings').style.display = 'none';
-  showScreen('scr-profile');
+    if (isDesktop()) {
+    const el=$('scr-profile'); if(el) el.classList.add('active');
+  } else {
+    showScreen('scr-profile');
+  }
 }
 
 /* ---------- Настройки ---------- */
@@ -1396,7 +1421,11 @@ function openSettings(){
   seg('seg-font', DB.fontSize||'medium');
   seg('seg-wallpaper', DB.wallpaper||'default');
   seg('seg-autoload', DB.autoLoad||'wifi');
-  showScreen('scr-settings');
+    if (isDesktop()) {
+    const el=$('scr-settings'); if(el) el.classList.add('active');
+  } else {
+    showScreen('scr-settings');
+  }
 }
 
 async function saveProfile(){
@@ -1719,14 +1748,22 @@ window.addEventListener('resize', () => {
     document.body.classList.add('app-ready');
     if (currentChatId) document.body.classList.add('chat-open');
     else document.body.classList.remove('chat-open');
-    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.screen').forEach(s => {
+      if (s.id === 'scr-settings' || s.id === 'scr-profile') return;
+      s.classList.remove('active');
+    });
   } else {
     document.body.classList.remove('app-ready');
-    if (currentChatId) showScreen('scr-chat');
+    const openModal = $('scr-settings').classList.contains('active')
+      ? 'scr-settings'
+      : $('scr-profile').classList.contains('active')
+        ? 'scr-profile'
+        : null;
+    if (openModal) showScreen(openModal);
+    else if (currentChatId) showScreen('scr-chat');
     else showScreen('scr-main');
   }
 });
-
 /* ============================================================
    Инициализация
    ============================================================ */
