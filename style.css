@@ -507,8 +507,11 @@ button:focus-visible, a:focus-visible, .tab:focus-visible, .mcat:focus-visible, 
 .convo-avatar.editable{cursor:pointer;outline:2px dashed transparent;outline-offset:3px}
 #select-double-reaction{width:100%;margin-top:6px}
 
-/* ================= ДЕСКТОПНЫЙ КАРКАС (MAX-like) ================= */
+/* ================= ДЕСКТОПНЫЙ КАРКАС ================= */
 .desktop-shell { display: contents; }
+
+/* Пока пользователь не залогинен — каркас не показываем ни при каких размерах */
+body:not(.app-ready) .desktop-shell { display: none !important; }
 
 @media (min-width: 900px) {
   body {
@@ -519,14 +522,32 @@ button:focus-visible, a:focus-visible, .tab:focus-visible, .mcat:focus-visible, 
     overflow: hidden;
   }
 
-  .desktop-shell {
+  /* Логин на ПК — карточка по центру фона с паттерном */
+  body:not(.app-ready) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100dvh;
+    background: #b9d7ea url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><g fill="none" stroke="%23ffffff" stroke-opacity="0.25" stroke-width="1.5"><circle cx="20" cy="20" r="8"/><circle cx="90" cy="40" r="12"/><circle cx="60" cy="90" r="10"/><path d="M0 60 Q 30 30 60 60 T 120 60"/></g></svg>');
+  }
+  /* На логин-экране .login-bg не должен растягиваться на 100dvh внутри карточки */
+  body:not(.app-ready) #scr-login.login-bg {
+    min-height: auto;
+    background: transparent;
+    padding: 24px;
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+  }
+
+  /* Как только залогинились — показываем 3 колонки */
+  body.app-ready .desktop-shell {
     display: flex;
     width: 100vw;
     height: 100dvh;
   }
-
-  /* Rail (колонка 1) */
-  .nav-rail {
+  body.app-ready .nav-rail {
     width: 80px;
     flex-shrink: 0;
     background: var(--card);
@@ -550,8 +571,8 @@ button:focus-visible, a:focus-visible, .tab:focus-visible, .mcat:focus-visible, 
   .rail-btn:hover { background: var(--soft); }
   .rail-spacer { flex: 1; }
 
-  /* Список чатов (колонка 2) */
-  #scr-main.screen, #scr-chat.screen {
+  body.app-ready #scr-main.screen,
+  body.app-ready #scr-chat.screen {
     display: flex !important;
     flex-direction: column;
     min-height: 0;
@@ -559,25 +580,26 @@ button:focus-visible, a:focus-visible, .tab:focus-visible, .mcat:focus-visible, 
     padding: 0;
     margin: 0;
   }
-  #scr-main {
+  body.app-ready #scr-main {
     width: 380px;
     flex-shrink: 0;
     background: var(--card);
     border-right: 1px solid var(--line);
   }
-  #scr-main .app-header {
+  body.app-ready #scr-main .app-header {
     position: sticky; top: 0; border-radius: 0;
     margin: 0; border-bottom: 1px solid var(--line);
     box-shadow: none;
   }
-  #scr-main .tabs { margin-top: 0; padding-top: 12px; }
-  #scr-main .tabs, #scr-main .search-box, #scr-main .create-row { padding-left: 14px; padding-right: 14px; }
-  #scr-main .list { flex: 1; overflow-y: auto; padding: 8px 8px 24px; }
-  #scr-main .item { background: transparent; box-shadow: none; }
-  #scr-main .item:hover { background: var(--soft); }
+  body.app-ready #scr-main .tabs { margin-top: 0; padding-top: 12px; }
+  body.app-ready #scr-main .tabs,
+  body.app-ready #scr-main .search-box,
+  body.app-ready #scr-main .create-row { padding-left: 14px; padding-right: 14px; }
+  body.app-ready #scr-main .list { flex: 1; overflow-y: auto; padding: 8px 8px 24px; }
+  body.app-ready #scr-main .item { background: transparent; box-shadow: none; }
+  body.app-ready #scr-main .item:hover { background: var(--soft); }
 
-  /* Область чата (колонка 3) */
-  #scr-chat {
+  body.app-ready #scr-chat {
     flex: 1;
     min-width: 0;
     background: #b9d7ea;
@@ -588,30 +610,30 @@ button:focus-visible, a:focus-visible, .tab:focus-visible, .mcat:focus-visible, 
     background-size: 80px 80px, 120px 120px, 200px 200px;
     position: relative;
   }
-  body:not(.chat-open) #scr-chat .messages,
-  body:not(.chat-open) #scr-chat .composer,
-  body:not(.chat-open) #scr-chat .chat-header { display: none; }
-  body:not(.chat-open) #scr-chat::after {
+  body.app-ready:not(.chat-open) #scr-chat .messages,
+  body.app-ready:not(.chat-open) #scr-chat .composer,
+  body.app-ready:not(.chat-open) #scr-chat .chat-header { display: none; }
+  body.app-ready:not(.chat-open) #scr-chat::after {
     content: 'Выберите чат слева';
     position: absolute; inset: 0;
     display: flex; align-items: center; justify-content: center;
     color: #1e2433; opacity: .5; font-size: 15px; font-weight: 600;
   }
 
-  #scr-chat .chat-header {
+  body.app-ready #scr-chat .chat-header {
     position: sticky; top: 0; margin: 0; border-radius: 0;
     border-bottom: 1px solid rgba(0,0,0,.06);
     background: rgba(255,255,255,.88);
     backdrop-filter: blur(6px);
     box-shadow: none; z-index: 25;
   }
-  #scr-chat .messages {
+  body.app-ready #scr-chat .messages {
     flex: 1; height: auto !important;
     overflow-y: auto;
     padding: 20px clamp(20px,4vw,64px);
     max-width: none; margin: 0;
   }
-  #scr-chat .composer {
+  body.app-ready #scr-chat .composer {
     position: sticky; bottom: 0;
     margin: 8px clamp(16px,4vw,64px) 16px;
     padding: 8px 12px;
@@ -621,15 +643,15 @@ button:focus-visible, a:focus-visible, .tab:focus-visible, .mcat:focus-visible, 
     box-shadow: 0 6px 20px rgba(0,0,0,.08);
     border-top: none;
   }
-  #scr-chat .composer input[type=text] {
+  body.app-ready #scr-chat .composer input[type=text] {
     background: transparent;
     border: none;
   }
-  #scr-chat .msg.them { background: #fff; }
-  #scr-chat .msg.me { background: #7aa7ff; color: #fff; }
+  body.app-ready #scr-chat .msg.them { background: #fff; }
+  body.app-ready #scr-chat .msg.me { background: #7aa7ff; color: #fff; }
 
-  /* Профиль/настройки — модалки поверх */
-  #scr-profile, #scr-settings {
+  body.app-ready #scr-profile,
+  body.app-ready #scr-settings {
     position: fixed; inset: 24px;
     width: auto; max-width: 860px;
     margin: 0 auto;
@@ -639,8 +661,10 @@ button:focus-visible, a:focus-visible, .tab:focus-visible, .mcat:focus-visible, 
     background: var(--bg);
     overflow-y: auto;
   }
-  #scr-profile:not(.active), #scr-settings:not(.active) { display: none; }
-  #scr-profile.active, #scr-settings.active { display: block; }
+  body.app-ready #scr-profile:not(.active),
+  body.app-ready #scr-settings:not(.active) { display: none; }
+  body.app-ready #scr-profile.active,
+  body.app-ready #scr-settings.active { display: block; }
 }
 
 @media (max-width: 899px) {
