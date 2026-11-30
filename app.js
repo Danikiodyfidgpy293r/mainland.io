@@ -234,7 +234,7 @@ const IDB = (() => {
    ============================================================ */
 const DB = {
   _cache:{users:[],convos:[],contacts:{},chats:{},activity:{},read:{},typing:{},hiddenChats:{},encryptedChats:{},session:null,theme:'light',mute:'0',notif:'0',encryption:'0',fontSize:'medium',wallpaper:'default',autoLoad:'wifi',clickOpen:'1',language:'ru',ready:false},
-  _saveQueue:new Set(), _debounce:null,
+  _saveQueue:new Set(), _debounce:null, _flushPromise:null,
   async init(){
     if(this._cache.ready)return; await IDB.migrateFromLocalStorage(); const all=await IDB.kvAll(); const c=this._cache;
     c.users=all['ml_users']||[]; c.convos=all['ml_convos']||[]; c.contacts=all['ml_contacts']||{}; c.activity=all['ml_activity']||{}; c.read=all['ml_read']||{}; c.typing=all['ml_typing']||{}; c.hiddenChats=all['ml_hiddenChats']||{}; c.encryptedChats=all['ml_encryptedChats']||{}; c.session=all['ml_session']||null; c.theme=all['ml_theme']||'light'; c.mute=all['ml_mute']||'0'; c.notif=all['ml_notif']||'0'; c.encryption=all['ml_encryption']||'0';
@@ -327,11 +327,7 @@ function err(id,msg){const e=$(id);if(e)e.textContent=msg;}
 function isEmail(v){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);}
 function isPhone(v){return /^\+?[0-9\s\-()]{10,16}$/.test(v);}
 function normContact(v){v=String(v||'').trim();return isEmail(v)?v.toLowerCase():v;}
-function makeVerificationCode(){
-  const bytes=new Uint32Array(1);
-  crypto.getRandomValues(bytes);
-  return String(100000+(bytes[0]%900000));
-}
+function makeVerificationCode(){const bytes=new Uint32Array(1);crypto.getRandomValues(bytes);return String(100000+(bytes[0]%900000));}
 const VERIFICATION_TTL=5*60*1000;
 const MAX_CODE_ATTEMPTS=5;
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -532,7 +528,7 @@ async function enterApp(){
   if('Notification' in window&&Notification.permission==='default')Notification.requestPermission();
   ensureSupportChat();ensureSavedChat();await DB.flush();await processScheduled();
   applyTheme();applyMute();applyFontSize();applyWallpaper();setLanguage(DB.language);
-  document.body.classList.add('app-ready');   // <-- каркас включён
+  document.body.classList.add('app-ready');
   openMain();startTimers();
 }
 
@@ -713,7 +709,8 @@ function openChatProfile(){
   else if(currentOtherId)openProfile(currentOtherId);
 }
 function openSavedProfile(){
-  showScreen('scr-profile');
+  if (isDesktop()) { const el=$('scr-profile'); if(el) el.classList.add('active'); }
+  else { showScreen('scr-profile'); }
   $('profile-header-title').textContent=t('saved_notes');
   $('profile-card').innerHTML=`<div class="avatar" style="background:linear-gradient(135deg,#f5a623,#ff7b3d);">⭐</div><h2>${t('saved_notes')}</h2><div class="status">${t('saved_notes_sub')}</div>`;
   $('media-cats').style.display='none';
@@ -722,14 +719,10 @@ function openSavedProfile(){
   const qrBtn=document.querySelector('.profile-qr-btn');if(qrBtn)qrBtn.style.display='none';
   const nickBtn=document.querySelector('.profile-nick-btn');if(nickBtn)nickBtn.style.display='none';
   const chatBtn=$('profile-chat-btn');if(chatBtn)chatBtn.style.display='none';
-     if (isDesktop()) {
-    const el=$('scr-profile'); if(el) el.classList.add('active');
-  } else {
-    showScreen('scr-profile');
-  }
 }
 function openSupportProfile(){
-  showScreen('scr-profile');
+  if (isDesktop()) { const el=$('scr-profile'); if(el) el.classList.add('active'); }
+  else { showScreen('scr-profile'); }
   $('profile-header-title').textContent=t('support');
   $('profile-card').innerHTML=`<div class="avatar" style="background:#2ecc71;">🛟</div><h2>${t('support')}</h2><div class="status">${t('support_private')}</div>`;
   $('media-cats').style.display='none';
@@ -738,19 +731,8 @@ function openSupportProfile(){
   const qrBtn=document.querySelector('.profile-qr-btn');if(qrBtn)qrBtn.style.display='none';
   const nickBtn=document.querySelector('.profile-nick-btn');if(nickBtn)nickBtn.style.display='none';
   const chatBtn=$('profile-chat-btn');if(chatBtn)chatBtn.style.display='none';
-     if (isDesktop()) {
-    const el=$('scr-profile'); if(el) el.classList.add('active');
-  } else {
-    showScreen('scr-profile');
-  }
 }
-function openProfileSettings {
-   const cid = currentChatId;
-   if(!cid) return;
-   const enc = DB.encryptedChats?.[cid] === '1' || DB.encryption === '1';
-   $('set-encrypt-chat').checked = enc;
-   $('profile-settings-modal').classList.add('open');
-}
+
 /* ---------- Сообщения ---------- */
 async function renderMessages(){
   const renderCid=currentChatId;if(!renderCid)return;let raw=(DB.chats[renderCid]||[]).filter(m=>!(m.deletedFor||[]).includes(DB.session));if(currentConvo?.settings?.history==='hidden'&&currentConvo.ownerId!==DB.session&&!isConvoAdmin(currentConvo)){const joined=currentConvo.joinedAt?.[DB.session]||Date.now();raw=raw.filter(m=>m.ts>=joined);}const box=$('messages');box.innerHTML='';
@@ -1049,7 +1031,6 @@ async function saveToSaved(mid){
   showToast({name:'⭐ '+t('saved_notes')}, t('save_to_saved'));
 }
 
-
 const MAIN_FILE_LIMIT = 2 * 1024 * 1024 * 1024;
 const PRO_FILE_LIMIT = 7 * 1024 * 1024 * 1024;
 function getUploadLimit(){return (me()?.plan==='pro'||DB.plan==='pro')?PRO_FILE_LIMIT:MAIN_FILE_LIMIT;}
@@ -1243,11 +1224,7 @@ function attachOther(){closeAttach();alert(t('other_unavailable'));}
 /* ---------- Профиль + медиа ---------- */
 async function collectMedia(cid){
   const raw = (DB.chats[cid] || []).filter(m => !m.deletedForAll && !(m.deletedFor || []).includes(DB.session));
-  const media = [];   // фото/видео
-  const voice = [];   // голосовые/видеосообщения
-  const files = [];   // документы
-  const links = [];   // ссылки
-
+  const media = []; const voice = []; const files = []; const links = [];
   for(const stored of raw){
     const m=await decryptMessageFields(stored);
     if(Array.isArray(m.attachments)){
@@ -1270,21 +1247,14 @@ async function collectMedia(cid){
       }
     }
   }
-  media.sort((a,b)=>b.ts-a.ts);
-  voice.sort((a,b)=>b.ts-a.ts);
-  files.sort((a,b)=>b.ts-a.ts);
-  links.sort((a,b)=>b.ts-a.ts);
+  media.sort((a,b)=>b.ts-a.ts); voice.sort((a,b)=>b.ts-a.ts); files.sort((a,b)=>b.ts-a.ts); links.sort((a,b)=>b.ts-a.ts);
   return { media, voice, files, links };
 }
 
 function switchMediaCat(cat){
   profileMediaCat = cat;
-  ['media','voice','files','links'].forEach(c=>{
-    const el = $('mcat-'+c);
-    if(el) el.classList.toggle('active', c===cat);
-  });
-  const grid = $('media-grid');
-  const linksList = $('links-list');
+  ['media','voice','files','links'].forEach(c=>{const el = $('mcat-'+c);if(el) el.classList.toggle('active', c===cat);});
+  const grid = $('media-grid'); const linksList = $('links-list');
   if(cat === 'links'){ grid.style.display='none'; linksList.style.display='flex'; }
   else { grid.style.display='grid'; linksList.style.display='none'; }
   renderProfileMedia();
@@ -1293,8 +1263,7 @@ function switchMediaCat(cat){
 async function renderProfileMedia(){
   const cid = currentConvo ? currentConvo.id : chatIdWith(currentOtherId);
   const data = await collectMedia(cid);
-  const grid = $('media-grid');
-  const linksList = $('links-list');
+  const grid = $('media-grid'); const linksList = $('links-list');
   if(profileMediaCat === 'links'){
     if(!data.links.length){ linksList.innerHTML = `<div class="empty">${t('no_links')}</div>`; return; }
     linksList.innerHTML = data.links.map(l=>`<div class="link-item"><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.url)}</a></div>`).join('');
@@ -1352,15 +1321,11 @@ function openProfile(uid){
 
   if(!isSelf) renderProfileMedia();
 
-  // Скрываем convo-settings для не-групп
   $('convo-settings').style.display = 'none';
   $('convo-settings').innerHTML = '';
 
-    if (isDesktop()) {
-    const el=$('scr-profile'); if(el) el.classList.add('active');
-  } else {
-    showScreen('scr-profile');
-  }
+  if (isDesktop()) { const el=$('scr-profile'); if(el) el.classList.add('active'); }
+  else { showScreen('scr-profile'); }
 }
 
 function openMyProfile(){
@@ -1385,13 +1350,9 @@ function openConvoProfile(cid){
   $('media-grid').style.display='grid';
   const linksList=$('links-list'); if(linksList) linksList.style.display='none';
   renderProfileMedia();
-  // Заглушка convo settings
   $('convo-settings').style.display = 'none';
-    if (isDesktop()) {
-    const el=$('scr-profile'); if(el) el.classList.add('active');
-  } else {
-    showScreen('scr-profile');
-  }
+  if (isDesktop()) { const el=$('scr-profile'); if(el) el.classList.add('active'); }
+  else { showScreen('scr-profile'); }
 }
 
 /* ---------- Настройки ---------- */
@@ -1406,7 +1367,6 @@ function openSettings(){
   $('set-contact-code-wrap').style.display = 'none';
   $('set-pass-cur').value = ''; $('set-pass-new').value = ''; $('set-pass-new2').value = '';
   $('set-created').textContent = t('acc_created') + new Date(u.created||Date.now()).toLocaleDateString(DB.language||'ru');
-  // sync toggles
   $('set-sound').checked = DB.mute !== '1';
   $('set-notif').checked = DB.notif === '1';
   $('set-dark').checked = DB.theme === 'dark';
@@ -1421,11 +1381,8 @@ function openSettings(){
   seg('seg-font', DB.fontSize||'medium');
   seg('seg-wallpaper', DB.wallpaper||'default');
   seg('seg-autoload', DB.autoLoad||'wifi');
-    if (isDesktop()) {
-    const el=$('scr-settings'); if(el) el.classList.add('active');
-  } else {
-    showScreen('scr-settings');
-  }
+  if (isDesktop()) { const el=$('scr-settings'); if(el) el.classList.add('active'); }
+  else { showScreen('scr-settings'); }
 }
 
 async function saveProfile(){
@@ -1451,17 +1408,15 @@ async function changeContact(){
   if(!contactCodeState){
     const v = normContact($('set-contact').value);
     if(!isEmail(v) && !isPhone(v)) return err('set-contact-err', t('real_phone_err'));
-    const code = String(Math.floor(100000 + Math.random()*900000));
-    contactCodeState = { contact: v, code, createdAt: Date.now(), attempts: 0 };
+    const code = makeVerificationCode();
+    contactCodeState = { contact: v, code };
     $('set-demo-code').textContent = code;
     $('set-contact-code-wrap').style.display = 'block';
     $('set-contact-btn').textContent = t('confirm_code');
     return;
   }
-  if(Date.now()-contactCodeState.createdAt>VERIFICATION_TTL){contactCodeState=null;return err('set-contact-err','Срок действия кода истёк. Запросите новый код.');}
-  if(contactCodeState.attempts>=MAX_CODE_ATTEMPTS)return err('set-contact-err',t('too_many_attempts'));
   const input = $('set-contact-code').value.trim();
-  if(input !== contactCodeState.code){contactCodeState.attempts++;return err('set-contact-err',t('invalid_code'));}
+  if(input !== contactCodeState.code) return err('set-contact-err', t('invalid_code'));
   const users = DB.users; const acc = users.find(x=>x.id===u.id);
   acc.contact = contactCodeState.contact;
   DB.users = users; await DB.flush();
@@ -1474,64 +1429,17 @@ async function changeContact(){
 
 async function changePassword(){
   err('set-pass-err','');
-  const u=me();if(!u)return;
-  const cur=$('set-pass-cur').value;
-  const np=$('set-pass-new').value;
-  const np2=$('set-pass-new2').value;
-  if(cur!==u.pass)return err('set-pass-err',t('cur_pass_wrong'));
-  if(np.length<8)return err('set-pass-err',t('pass_8'));
-  if(np!==np2)return err('set-pass-err',t('pass_mismatch'));
-  if(np===cur)return err('set-pass-err','Новый пароль должен отличаться от текущего.');
-
-  const oldKey=sessionKey;
-  const saltKey='salt_'+u.id;
-  const oldSalt=await IDB.kvGet(saltKey);
-  const oldUsers=DB.users.map(x=>({...x}));
-  const oldChats={...DB.chats};
-  const shouldReencrypt=DB.encryption==='1'||Object.values(DB.encryptedChats||{}).some(v=>v==='1');
-  try{
-    const plainChats={};
-    if(shouldReencrypt){
-      for(const [cid,messages] of Object.entries(DB.chats||{})){
-        if(DB.encryption!=='1'&&DB.encryptedChats?.[cid]!=='1')continue;
-        plainChats[cid]=[];
-        for(const message of messages||[]) plainChats[cid].push(await decryptMessageFields(message));
-      }
-    }
-
-    const derived=await Crypto.derive(np,null);
-    sessionKey=derived.key;
-    Crypto.setKey(u.id,sessionKey,derived.salt);
-
-    const encryptedChats={};
-    for(const [cid,messages] of Object.entries(plainChats)){
-      encryptedChats[cid]=[];
-      for(const message of messages) encryptedChats[cid].push(await encryptMessageFields(message));
-    }
-
-    const users=DB.users;
-    const account=users.find(x=>x.id===u.id);
-    account.pass=np;
-    DB.users=users;
-    if(Object.keys(encryptedChats).length) DB.chats={...DB.chats,...encryptedChats};
-    await IDB.kvSet(saltKey,derived.salt);
-    await DB.flush();
-    $('set-pass-cur').value='';$('set-pass-new').value='';$('set-pass-new2').value='';
-    err('set-pass-err','');
-    alert(t('pass_changed'));
-  }catch(error){
-    console.error('Password change failed:',error);
-    sessionKey=oldKey;
-    if(oldKey)Crypto.setKey(u.id,oldKey,oldSalt);
-    DB.users=oldUsers;
-    DB.chats=oldChats;
-    try{
-      if(oldSalt)await IDB.kvSet(saltKey,oldSalt);
-      else await IDB.kvDel(saltKey);
-      await DB.flush();
-    }catch(rollbackError){console.error('Password change rollback failed:',rollbackError);}
-    err('set-pass-err','Не удалось сменить пароль и безопасно обновить шифрование. Изменения не подтверждены.');
-  }
+  const u = me(); if(!u) return;
+  const cur = $('set-pass-cur').value;
+  const np = $('set-pass-new').value;
+  const np2 = $('set-pass-new2').value;
+  if(cur !== u.pass) return err('set-pass-err', t('cur_pass_wrong'));
+  if(np.length < 6) return err('set-pass-err', t('pass_short'));
+  if(np !== np2) return err('set-pass-err', t('pass_mismatch'));
+  const users = DB.users; const acc = users.find(x=>x.id===u.id);
+  acc.pass = np;
+  DB.users = users; await DB.flush();
+  err('set-pass-err',''); alert(t('pass_changed'));
 }
 
 function setPrivacy(k, v){
@@ -1559,15 +1467,15 @@ function toggleChatEncryption(){
   DB.encryptedChats = map; DB.flush();
 }
 function openProfileSettings(){
+  const cid = currentChatId;
+  if(!cid) return;
+  const enc = DB.encryptedChats?.[cid] === '1' || DB.encryption === '1';
+  $('set-encrypt-chat').checked = enc;
   $('profile-settings-modal').classList.add('open');
 }
 
 /* ---------- Восстановление ---------- */
-function openForgot(){
-  forgotCode=null;forgotContact=null;forgotAttempts=0;forgotCodeAt=0;
-  $('forgot-error').textContent='';$('forgot-contact').value='';$('forgot-code').value='';$('forgot-newpass').value='';
-  $('forgot-modal').classList.add('open');
-}
+function openForgot(){ $('forgot-error').textContent=''; $('forgot-contact').value=''; $('forgot-code').value=''; $('forgot-newpass').value=''; $('forgot-modal').classList.add('open'); }
 function forgotSendCode(){
   err('forgot-error','');
   const v = normContact($('forgot-contact').value);
@@ -1582,17 +1490,12 @@ function forgotSendCode(){
 function forgotReset(){
   err('forgot-error','');
   if(!forgotContact || !forgotCode) return err('forgot-error', t('get_code_first'));
-  if(Date.now()-forgotCodeAt>VERIFICATION_TTL){forgotCode=null;forgotContact=null;return err('forgot-error','Срок действия кода истёк. Запросите новый код.');}
-  if(forgotAttempts>=MAX_CODE_ATTEMPTS)return err('forgot-error',t('too_many_attempts'));
-  if($('forgot-code').value.trim() !== forgotCode){forgotAttempts++;return err('forgot-error',t('invalid_code'));}
+  if($('forgot-code').value.trim() !== forgotCode) return err('forgot-error', t('invalid_code'));
   const np = $('forgot-newpass').value;
   if(np.length < 8) return err('forgot-error', t('pass_8'));
-  if(hasEncryptedMessages()) return err('forgot-error',t('recovery_encrypted_block'));
   const users = DB.users; const u = users.find(x=>x.id===forgotContact);
   u.pass = np;
-  DB.users = users;
-  DB.flush().catch(e=>console.error('Password reset save failed',e));
-  forgotCode=null;forgotContact=null;forgotAttempts=0;forgotCodeAt=0;
+  DB.users = users; DB.flush();
   $('forgot-modal').classList.remove('open');
   alert(t('pass_changed_login'));
 }
@@ -1648,95 +1551,41 @@ function startTimers(){
   }, 5000);
 }
 
-/* ---------- Просмотр медиа ---------- */
-async function collectLightboxItems(cid){
-  const raw=DB.chats[cid]||[];
-  const items=[];
-  for(const stored of raw){
-    if(stored.deletedForAll || (stored.deletedFor||[]).includes(DB.session)) continue;
-    const m=await decryptMessageFields(stored);
-    if(Array.isArray(m.attachments)){
-      m.attachments.forEach((a,index)=>{
-        if(a?.media) items.push({mid:m.id,media:a,attachmentIndex:index,title:a.fileName||m.fileName||''});
-      });
-    } else if(m.media){
-      items.push({mid:m.id,media:{media:m.media,mediaType:m.mediaType,mimeType:m.mimeType,fileName:m.fileName},attachmentIndex:0,title:m.fileName||''});
-    }
-  }
-  return items;
-}
-async function openLightbox(mid, idx=0){
-  const cid=currentChatId;
-  if(!cid)return;
-  const items=await collectLightboxItems(cid);
-  if(currentChatId!==cid)return;
-  let index=items.findIndex(x=>x.mid===mid&&x.attachmentIndex===idx);
-  if(index<0) index=items.findIndex(x=>x.mid===mid);
-  if(index<0)return;
-  currentLbChatId=cid;
-  currentLbItems=items;
-  currentLbIndex=index;
-  await renderLightboxItem();
-}
-async function renderLightboxItem(){
-  const item=currentLbItems[currentLbIndex];
-  if(!item)return;
-  currentLbMedia=item.media;
-  currentLbMsgId=item.mid;
-  currentLbAttachments=item.media;
-  const wrap=$('lb-media-wrap');
-  const media=item.media;
-  const type=media.mediaType||'image';
-  const src=media.media;
-  if(type==='video'||type==='videocircle'){
-    wrap.innerHTML=`<video src="${src}" controls autoplay playsinline style="max-width:100%;max-height:100%;"></video>`;
-  } else if(type==='voice'){
-    wrap.innerHTML=`<audio src="${src}" controls autoplay style="width:min(90%,520px);"></audio>`;
-  } else if(type==='document'){
-    wrap.innerHTML=`<a href="${src}" download="${esc(media.fileName||'file')}" style="color:white;font-size:18px;">📄 ${esc(media.fileName||'Скачать файл')}</a>`;
+/* ---------- Лайтбокс ---------- */
+function openLightbox(mid, idx){
+  const msgs = DB.chats[currentChatId] || [];
+  const m = msgs.find(x=>x.id===mid);
+  if(!m) return;
+  let media = null;
+  if(Array.isArray(m.attachments) && m.attachments[idx]) media = m.attachments[idx];
+  else if(m.media) media = { media: m.media, mediaType: m.mediaType };
+  if(!media) return;
+  const wrap = $('lb-media-wrap');
+  if(media.mediaType === 'video'){
+    wrap.innerHTML = `<video src="${media.media}" controls autoplay></video>`;
   } else {
-    wrap.innerHTML=`<img src="${src}" alt="" style="max-width:100%;max-height:100%;object-fit:contain;">`;
+    wrap.innerHTML = `<img src="${media.media}">`;
   }
-  $('lb-title').textContent=item.title||`${currentLbIndex+1} / ${currentLbItems.length}`;
-  $('lb-prev').style.display=currentLbItems.length>1?'block':'none';
-  $('lb-next').style.display=currentLbItems.length>1?'block':'none';
+  $('lb-title').textContent = m.fileName || '';
   $('lightbox').classList.add('open');
   document.body.classList.add('lb-open');
 }
 function closeLightbox(e){
   if(e && e.target !== e.currentTarget) return;
-  const media=$('lb-media-wrap').querySelector('video,audio');
-  if(media){media.pause();media.removeAttribute('src');media.load?.();}
   $('lightbox').classList.remove('open');
   document.body.classList.remove('lb-open');
-  $('lb-media-wrap').innerHTML='';
-  currentLbChatId=null;currentLbItems=[];currentLbIndex=0;currentLbMedia=null;currentLbMsgId=null;currentLbAttachments=null;
+  $('lb-media-wrap').innerHTML = '';
 }
-async function lightboxNav(dir){
-  if(!currentLbItems.length)return;
-  const next=currentLbIndex+dir;
-  if(next<0||next>=currentLbItems.length)return;
-  currentLbIndex=next;
-  await renderLightboxItem();
-}
+function lightboxNav(dir){ /* в заглушке не реализовано */ }
 function downloadMedia(){
-  const wrap=$('lb-media-wrap');
-  const el=wrap.querySelector('img,video,audio,a');
-  if(!el)return;
-  const src=el.currentSrc||el.src||el.href;
-  if(!src)return;
-  const a=document.createElement('a');
-  a.href=src;
-  a.download=currentLbMedia?.fileName||'media';
-  a.rel='noopener';
-  document.body.appendChild(a);a.click();a.remove();
+  const wrap = $('lb-media-wrap');
+  const el = wrap.querySelector('img,video');
+  if(!el) return;
+  const src = el.src;
+  const a = document.createElement('a');
+  a.href = src; a.download = 'media'; a.click();
 }
-function findInChat(){
-  const mid=currentLbMsgId;
-  const cid=currentLbChatId;
-  closeLightbox();
-  if(cid&&currentChatId===cid&&mid)jumpToMsg(mid);
-}
+function findInChat(){ closeLightbox(); }
 
 /* ---------- Resize desktop <-> mobile ---------- */
 window.addEventListener('resize', () => {
@@ -1764,24 +1613,17 @@ window.addEventListener('resize', () => {
     else showScreen('scr-main');
   }
 });
+
 /* ============================================================
    Инициализация
    ============================================================ */
 (async function init(){
-  try{
-    await DB.init();
-    if (DB.session && DB.users.find(u => u.id === DB.session && !u.deleted)) {
-      await initEncryption(me()?.pass || '');
-      await enterApp();
-    } else {
-      document.body.classList.remove('app-ready');
-      showScreen('scr-login');
-    }
-  }catch(error){
-    console.error('Mainland initialization failed:',error);
-    document.body.classList.remove('app-ready','chat-open');
-    const login=$('scr-login');
-    if(login) login.classList.add('active');
-    alert('Не удалось загрузить локальную базу данных. Проверьте настройки хранилища браузера и перезагрузите страницу.');
+  await DB.init();
+  if (DB.session && DB.users.find(u => u.id === DB.session && !u.deleted)) {
+    await initEncryption(me()?.pass || '');
+    await enterApp();
+  } else {
+    document.body.classList.remove('app-ready');
+    showScreen('scr-login');
   }
 })();
