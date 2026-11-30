@@ -18,6 +18,11 @@ body.dark {
   --shadow-sm:0 2px 8px rgba(0,0,0,.3);
   --shadow:0 8px 30px rgba(0,0,0,.4);
 }
+/* Светлая тема для экрана логина, даже если body.dark */
+body:not(.app-ready) {
+  --bg:#f4f6fb; --card:#ffffff; --text:#1e2433; --muted:#8a90a3;
+  --soft:#eef0fa; --soft2:#e7eaf5; --line:#dde1ee;
+}
 body {
   background:var(--bg); color:var(--text);
   min-height:100vh; min-height:100dvh;
@@ -306,6 +311,25 @@ button.danger { background:var(--danger); }
 }
 .composer-actions #btn-send {
   width: 40px; height: 40px; padding: 0; border-radius: 50%; margin: 0; display: flex; align-items: center; justify-content: center; font-size: 18px;
+  position: relative;
+}
+.composer-actions #btn-send.ttl-active {
+  background: #ff9f1a;
+  color: #fff;
+}
+.composer-actions #btn-send.ttl-active::after {
+  content: attr(data-ttl);
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  background: #ff5b5b;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 4px;
+  border-radius: 6px;
+  pointer-events: none;
+  white-space: nowrap;
 }
 #file-input, #avatar-input, #doc-input { display:none; }
 
@@ -374,6 +398,28 @@ button.danger { background:var(--danger); }
 .deleted-msg { font-style:italic; opacity:.7; font-size:14px; }
 .check-row { display:flex; align-items:center; gap:10px; padding:12px 18px 4px; font-size:14px; cursor:pointer; }
 .check-row input { width:18px; height:18px; accent-color:var(--accent); }
+
+/* ================= TTL ================= */
+.ttl-options { display:flex; flex-direction:column; gap:6px; padding:0 12px 12px; }
+.ttl-option { margin:0; padding:10px 14px; border-radius:10px; background:var(--soft); color:var(--text); text-align:left; font-size:14px; }
+.ttl-option.active { background:var(--accent); color:#fff; }
+.ttl-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 6px;
+  padding: 0 5px;
+  font-size: 10px;
+  line-height: 16px;
+  border-radius: 4px;
+  background: rgba(123,97,255,.18);
+  color: var(--accent);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.msg.me .ttl-badge { background: rgba(255,255,255,.25); color: #fff; }
+.ttl-badge.urgent { background: rgba(255,91,91,.25); color: #ff5b5b; }
+.msg.me .ttl-badge.urgent { background: rgba(255,255,255,.35); color: #fff; }
 
 /* ================= ГОЛОСОВЫЕ / ВИДЕО ================= */
 .voice-msg { display:flex; align-items:center; gap:8px; min-width:200px; cursor:pointer; }
@@ -509,8 +555,6 @@ button:focus-visible, a:focus-visible, .tab:focus-visible, .mcat:focus-visible, 
 
 /* ================= ДЕСКТОПНЫЙ КАРКАС (MAX-like) ================= */
 .desktop-shell { display: contents; }
-
-/* Пока пользователь не залогинен — каркас не показываем ни при каких размерах */
 body:not(.app-ready) .desktop-shell { display: none !important; }
 
 @media (min-width: 900px) {
@@ -521,8 +565,6 @@ body:not(.app-ready) .desktop-shell { display: none !important; }
     background: #eef1f6;
     overflow: hidden;
   }
-
-  /* Логин на ПК — карточка по центру фона с паттерном */
   body:not(.app-ready) {
     display: flex;
     align-items: center;
@@ -540,7 +582,6 @@ body:not(.app-ready) .desktop-shell { display: none !important; }
     width: 100%;
   }
 
-  /* Как только залогинились — показываем 3 колонки */
   body.app-ready .desktop-shell {
     display: flex;
     width: 100vw;
@@ -642,14 +683,10 @@ body:not(.app-ready) .desktop-shell { display: none !important; }
     box-shadow: 0 6px 20px rgba(0,0,0,.08);
     border-top: none;
   }
-  body.app-ready #scr-chat .composer input[type=text] {
-    background: transparent;
-    border: none;
-  }
+  body.app-ready #scr-chat .composer input[type=text] { background: transparent; border: none; }
   body.app-ready #scr-chat .msg.them { background: #fff; }
   body.app-ready #scr-chat .msg.me { background: #7aa7ff; color: #fff; }
 
-  /* Модальный оверлей настроек/профиля на ПК */
   body.app-ready #scr-settings,
   body.app-ready #scr-profile {
     position: fixed; inset: 0;
@@ -690,10 +727,7 @@ body:not(.app-ready) .desktop-shell { display: none !important; }
     margin-top: 0;
   }
   body.app-ready #scr-settings .back,
-  body.app-ready #scr-profile .back {
-    background: var(--soft);
-    border-radius: 10px;
-  }
+  body.app-ready #scr-profile .back { background: var(--soft); border-radius: 10px; }
 }
 
 @media (max-width: 899px) {
@@ -734,7 +768,7 @@ body:not(.app-ready) .desktop-shell { display: none !important; }
   .toast { transition: none; }
 }
 
-/* ===== Профиль: кнопки QR/ник ===== */
+/* Профиль: QR/ник */
 .profile-actions { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; padding:8px 16px 30px; }
 .profile-actions button { width:auto !important; margin:0 !important; padding:10px 18px; border-radius:12px; font-size:14px; }
 .profile-qr-btn { background:linear-gradient(135deg,#7b61ff,#4ab7ff); color:#fff !important; }
