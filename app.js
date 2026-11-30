@@ -318,11 +318,47 @@ const ONLINE_MS=60000; const EDIT_MS=5*60*1000; const DELETE_ALL_MS=5*60*1000; c
 function supportChatId(){return SUPPORT_ID_PREFIX+(DB.session||'guest');}
 function savedChatId(){return SAVED_PREFIX+(DB.session||'guest');}
 
+/* ── TTL (временные сообщения) ── */
+const TTL_OPTIONS = [
+  { label: 'Выкл',    value: 0 },
+  { label: '20 сек', value: 20_000 },
+  { label: '1 мин',  value: 60_000 },
+  { label: '5 мин',  value: 5 * 60_000 },
+  { label: '1 час',  value: 60 * 60_000 },
+  { label: '1 день', value: 24 * 60 * 60_000 }
+];
+let selectedTTL = 0;
+const pollShowResults = new Set(); // mid-ы опросов, где автор локально показал результаты до голосования
+
+function formatTTL(ms){
+  if (!ms) return '';
+  if (ms < 1000) return '0с';
+  if (ms < 60_000) return Math.ceil(ms / 1000) + 'с';
+  if (ms < 3_600_000) return Math.round(ms / 60_000) + 'м';
+  if (ms < 86_400_000) return Math.round(ms / 3_600_000) + 'ч';
+  return Math.round(ms / 86_400_000) + 'д';
+}
+function ttlRemaining(m){
+  if (!m || !m.ttl || !m.ts) return 0;
+  return Math.max(0, (m.ts + m.ttl) - Date.now());
+}
+function messageIsExpired(m){
+  if (!m || !m.ttl || !m.ts) return false;
+  return Date.now() >= m.ts + m.ttl;
+}
+
 let regState={}, currentChatId=null, currentOtherId=null, currentConvo=null, currentTab='chats', knownMsgIds=new Set(), newMessagesBoundary=0, replyTarget=null, forwardTarget=null, deleteTargetId=null, profileMediaCat='media', chosenMedia=[], forgotCode=null, forgotAttempts=0, forgotContact=null, forgotCodeAt=0, sessionKey=null, encryptEnabled=false, contactCodeState=null, incomingTimer=null, newConvoKind='group', joinTargetId=null, currentLbMedia=null, currentLbMsgId=null, currentLbAttachments=null, currentLbIndex=0;
 
 /* ---------- Утилиты ---------- */
 const $=id=>document.getElementById(id);
-function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));$(id).classList.add('active');const loggedIn = !!DB.session;document.body.classList.toggle('app-ready', loggedIn);if (!loggedIn) document.body.classList.remove('chat-open');}
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  $(id).classList.add('active');
+  const isAuthScreen = /scr-(login|reg-step\d)/.test(id);
+  const loggedIn = !!DB.session && !isAuthScreen;
+  document.body.classList.toggle('app-ready', loggedIn);
+  if (!loggedIn) document.body.classList.remove('chat-open');
+}
 function err(id,msg){const e=$(id);if(e)e.textContent=msg;}
 function isEmail(v){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);}
 function isPhone(v){return /^\+?[0-9\s\-()]{10,16}$/.test(v);}
@@ -736,25 +772,34 @@ function openSupportProfile(){
 /* ---------- Сообщения ---------- */
 async function renderMessages(){
   const renderCid=currentChatId;if(!renderCid)return;let raw=(DB.chats[renderCid]||[]).filter(m=>!(m.deletedFor||[]).includes(DB.session));if(currentConvo?.settings?.history==='hidden'&&currentConvo.ownerId!==DB.session&&!isConvoAdmin(currentConvo)){const joined=currentConvo.joinedAt?.[DB.session]||Date.now();raw=raw.filter(m=>m.ts>=joined);}const box=$('messages');box.innerHTML='';
+  // скрываем истёкшие TTL
+  raw = raw.filter(m => !(m.ttl && !m.deletedForAll && messageIsExpired(m)));
   if(!raw.length){box.innerHTML=`<div class="empty">${t('first_msg')}</div>`;return;}
-  const parts=[];let markerInserted=false;for(const m of raw){if(!markerInserted&&newMessagesBoundary&&m.from!==DB.session&&m.ts>newMessagesBoundary){parts.push('<div class="new-messages-divider" role="separator">Новые сообщения</div>');markerInserted=true;}const dec=await decryptMessageFields(m);parts.push(renderOneMessage(dec));}
+  const parts=[];let markerInserted=false;for(const m of raw){if(!markerInserted&&newMessagesBoundary&&m.from!==DB.session&&m.ts>newMessagesBoundary){parts.push('<div class="new-messages-divider" role="separator">Новые сообщения</div>');markerInserted=true;}const dec=await decryptMessageFields(m);const html=renderOneMessage(dec);if(html)parts.push(html);}
   if(currentChatId!==renderCid)return;box.innerHTML=parts.join('');
   const marker=box.querySelector('.new-messages-divider');
   if(marker){box.scrollTop=Math.max(0,marker.offsetTop-box.offsetTop-12);box.onscroll=()=>{if(box.scrollHeight-box.scrollTop-box.clientHeight<28){newMessagesBoundary=0;markRead(renderCid);marker.remove();box.onscroll=null;updateTabBadge();}};}
   else{box.onscroll=null;box.scrollTop=box.scrollHeight;}
 }
 function renderOneMessage(m){
+  // уже истёкшие (на случай, если таймер ещё не сработал)
+  if (m.ttl && !m.deletedForAll && messageIsExpired(m)) return '';
   const t2=new Date(m.ts).toLocaleTimeString(DB.language||'ru',{hour:'2-digit',minute:'2-digit'});
   if(m.system)return `<div class="system-msg" data-mid="${m.id}">${esc(m.text)} · ${t2}</div>`;
   if(m.deletedForAll)return `<div class="msg-wrap ${m.from===DB.session?'me':'them'}" data-mid="${m.id}"><div class="msg ${m.from===DB.session?'me':'them'} deleted-msg">🚫 ${t('msg_deleted')}</div></div>`;
-  const body=mediaBody(m);const hasMedia=!!m.media||!!m.mediaType||!!(Array.isArray(m.attachments)&&m.attachments.length);const caption=hasMedia&&typeof m.text==='string'&&m.text.trim()?`<div class="media-caption">${esc(m.text).replace(/\n/g,'<br>')}</div>`:'';const edited=m.edited?` <span class="edited">(${t('edited')})</span>`:'';const fwd=m.forwarded?`<span class="fwd-label">↪ ${t('forwarded')}</span>`:'';
+  const body=mediaBody(m);const hasMedia=!!m.media||!!m.mediaType||!!(Array.isArray(m.attachments)&&m.attachments.length);const caption=hasMedia&&typeof m.text==='string'&&m.text.trim()?`<div class="media-caption">${esc(m.text).replace(/\n/g,'<br>')}</div>`:'';const edited=m.edited?` <span class="edited">(${t('edited')})</span>`:'';
+  const ttlRem = ttlRemaining(m);
+  const ttlBadge = m.ttl && !m.deletedForAll
+    ? `<span class="ttl-badge ${ttlRem < 5000 ? 'urgent' : ''}" data-ttl-for="${m.id}">⏱ ${formatTTL(ttlRem)}</span>`
+    : '';
+  const fwd=m.forwarded?`<span class="fwd-label">↪ ${t('forwarded')}</span>`:'';
   const own=m.from===DB.session;const ticks=own?msgStatus(m):'';
   const sender=(currentConvo&&!own)?`<div class="sender" style="color:${hashColor(m.from)}">${esc((DB.users.find(u=>u.id===m.from)||{}).name||t('user'))}</div>`:'';
   const editBtn=own?(Date.now()-m.ts>EDIT_MS?`<button onclick="editExpired()" style="opacity:.35;cursor:not-allowed">✎</button>`:`<button onclick="editMessage('${m.id}')">✎</button>`):'';
   const reactions=Object.entries(m.reactions||{}).map(([e,ids])=>`<span class="reaction ${ids.includes(DB.session)?'mine':''}" onclick="toggleReaction('${m.id}','${e}')">${e} ${ids.length}</span>`).join('');
   const savedBtn = m.from!=='saved' ? `<button onclick="saveToSaved('${m.id}')" title="${t('save_to_saved')}">★</button>` : '';
   const actions=`<div class="msg-actions"><button onclick="toggleEmojiBar('${m.id}')">😊</button><button onclick="startReply('${m.id}')">↩</button><button onclick="startForward('${m.id}')">↪</button>${savedBtn}${editBtn}<button onclick="deleteMessage('${m.id}')">🗑</button></div><div class="emoji-bar" id="emoji-${m.id}">${EMOJIS.map(e=>`<span onclick="toggleReaction('${m.id}','${e}')">${e}</span>`).join('')}</div>`;
-  return `<div class="msg-wrap ${own?'me':'them'}" id="mw-${m.id}" data-mid="${m.id}"><div class="msg ${own?'me':'them'}" ondblclick="doubleTapReact('${m.id}',event)">${sender}${fwd}${quoteHTML(m.replyTo)}${body}${caption}${edited}<span class="time">${t2}${ticks}</span></div>${reactions?`<div class="reactions">${reactions}</div>`:''}${actions}</div>`;
+  return `<div class="msg-wrap ${own?'me':'them'}" id="mw-${m.id}" data-mid="${m.id}"><div class="msg ${own?'me':'them'}" ondblclick="doubleTapReact('${m.id}',event)">${sender}${fwd}${quoteHTML(m.replyTo)}${body}${caption}${edited}${ttlBadge}<span class="time">${t2}${ticks}</span></div>${reactions?`<div class="reactions">${reactions}</div>`:''}${actions}</div>`;
 }
 function msgStatus(m){if(currentConvo||!currentChatId||currentChatId===supportChatId()||currentChatId===savedChatId())return '';const otherId=currentChatId.split('|').find(x=>x!==DB.session);const readTs=((DB.read[otherId]||{})[currentChatId])||0;if(readTs>=m.ts)return '<span class="ticks read">✓✓</span>';return '<span class="ticks">✓</span>';}
 function quoteHTML(q){if(!q)return '';const jump=q.id?`onclick="jumpToMsg('${q.id}')"`:'';return `<div class="quote" ${jump}><div class="q-name">${esc(q.name)}</div><div class="q-text">${esc(q.preview)}</div></div>`;}
@@ -762,14 +807,61 @@ function jumpToMsg(id){const el=$('mw-'+id);if(!el)return;el.scrollIntoView({beh
 
 function mediaBody(m){
   if(m.poll){
-    const poll=m.poll, votes=poll.votes||{}, myVotes=votes[DB.session]||[];
-    const counts=(poll.options||[]).map((_,i)=>Object.values(votes).filter(a=>Array.isArray(a)&&a.includes(i)).length);
-    const total=counts.reduce((sum,count)=>sum+count,0);
-    const canVote=!!DB.session;
+    const poll = m.poll;
+    const votes = poll.votes || {};
+    const myVotes = votes[DB.session] || [];
+    const options = poll.options || [];
+    const counts = options.map((_, i) =>
+      Object.values(votes).filter(a => Array.isArray(a) && a.includes(i)).length
+    );
+    const totalVotes = Object.keys(votes).length;
+    const ended = !!poll.ended;
+    const alreadyVoted = myVotes.length > 0;
+    const isOwner = m.from === DB.session;
+    const canVote = !!DB.session && !ended && (!alreadyVoted || poll.multiple);
+    const showResults = ended || alreadyVoted || pollShowResults.has(m.id);
+
+    const optionsHtml = options.map((option, i) => {
+      const pct = totalVotes ? Math.round((counts[i] / totalVotes) * 100) : 0;
+      const selected = myVotes.includes(i);
+      const disabled = !canVote;
+      return `
+        <button class="poll-choice ${selected ? 'selected' : ''}"
+                style="display:flex;width:100%;align-items:center;gap:8px;text-align:left;margin:5px 0;padding:8px;border:1px solid var(--border);border-radius:9px;background:var(--soft);color:inherit;${disabled ? 'opacity:.85;cursor:default;' : ''}"
+                onclick="votePoll('${m.id}', ${i})"
+                ${disabled ? 'disabled' : ''}>
+          <span>${poll.multiple ? (selected ? '☑' : '☐') : (selected ? '🔘' : '◯')}</span>
+          <span style="flex:1;">${esc(option)}</span>
+          ${showResults ? `<b>${pct}%</b>` : ''}
+        </button>
+        ${showResults ? `
+          <div style="height:5px;background:var(--soft);border-radius:5px;overflow:hidden;margin:0 0 6px;">
+            <div style="height:100%;width:${pct}%;background:var(--accent);transition:width .25s;"></div>
+          </div>
+          <div style="font-size:11px;color:var(--muted);margin:-2px 0 6px 2px;">
+            ${counts[i]} ${counts[i] === 1 ? 'голос' : counts[i] < 5 && counts[i] > 0 ? 'голоса' : 'голосов'}
+          </div>
+        ` : ''}
+      `;
+    }).join('');
+
+    let footer;
+    if (ended) footer = `Опрос завершён · проголосовало: ${totalVotes}`;
+    else if (alreadyVoted) footer = `Вы проголосовали · проголосовало: ${totalVotes}`;
+    else footer = `${poll.multiple ? 'Можно выбрать несколько' : 'Один вариант'} · проголосовало: ${totalVotes}`;
+
+    const ownerBtn = isOwner && !ended
+      ? `<button onclick="endPoll('${m.id}')" style="margin-top:8px;padding:6px 12px;border-radius:8px;background:var(--danger);color:#fff;border:none;font-size:12px;cursor:pointer;">Окончить опрос</button>`
+      : '';
+    const showResultsBtn = (!showResults && isOwner)
+      ? `<button onclick="togglePollResults('${m.id}')" style="margin-top:8px;margin-left:6px;padding:6px 12px;border-radius:8px;background:var(--soft);color:var(--accent);border:none;font-size:12px;cursor:pointer;">Показать результаты</button>`
+      : '';
+
     return `<div class="poll-card" style="min-width:220px;max-width:360px;padding:10px;border:1px solid var(--border);border-radius:12px;">
-      <div style="font-weight:700;margin-bottom:8px;">📊 ${esc(poll.question||'Опрос')}</div>
-      ${(poll.options||[]).map((option,i)=>{const pct=total?Math.round(counts[i]/total*100):0;const selected=myVotes.includes(i);return `<button class="poll-choice" style="display:flex;width:100%;align-items:center;gap:8px;text-align:left;margin:5px 0;padding:8px;border:1px solid var(--border);border-radius:9px;background:var(--soft);color:inherit;" onclick="votePoll('${m.id}',${i})" ${canVote?'':'disabled'}><span>${poll.multiple?(selected?'☑':'☐'):(selected?'🔘':'◯')}</span><span style="flex:1;">${esc(option)}</span><b>${counts[i]}</b></button><div style="height:5px;background:var(--soft);border-radius:5px;overflow:hidden;margin:0 0 6px;"><div style="height:100%;width:${pct}%;background:var(--accent);"></div></div>`;}).join('')}
-      <div style="font-size:11px;color:var(--muted);margin-top:6px;">${total} голос(ов) · ${poll.multiple?'Можно выбрать несколько':'Один вариант'}</div>
+      <div style="font-weight:700;margin-bottom:8px;">📊 ${esc(poll.question || 'Опрос')}${ended ? ' <span style="font-size:11px;color:var(--muted);font-weight:500;">(завершён)</span>' : ''}</div>
+      ${optionsHtml}
+      <div style="font-size:11px;color:var(--muted);margin-top:6px;">${footer}</div>
+      <div style="display:flex;flex-wrap:wrap;">${ownerBtn}${showResultsBtn}</div>
     </div>`;
   }
   if (m.mediaType === 'contact' && m.contactData) {
@@ -853,7 +945,13 @@ function mediaError(el){ el.style.background='var(--soft)'; el.style.display='fl
 
 /* ---------- Отправка ---------- */
 async function pushMessage(cid,msg){
-  const shouldEncrypt=DB.encryption==='1'||DB.encryptedChats?.[cid]==='1';if(shouldEncrypt&&!sessionKey)await initEncryption(me()?.pass||'');const stored=shouldEncrypt?await encryptMessageFields(msg):msg;const chats=DB.chats;(chats[cid]=chats[cid]||[]).push(stored);DB.chats=chats;knownMsgIds.add(msg.id);ping();
+  // В Избранном TTL не применяем (это заметки)
+  if (cid !== savedChatId() && msg.ttl == null && selectedTTL > 0) msg.ttl = selectedTTL;
+  const shouldEncrypt=DB.encryption==='1'||DB.encryptedChats?.[cid]==='1';
+  if(shouldEncrypt&&!sessionKey)await initEncryption(me()?.pass||'');
+  const stored=shouldEncrypt?await encryptMessageFields(msg):msg;
+  const chats=DB.chats;(chats[cid]=chats[cid]||[]).push(stored);
+  DB.chats=chats;knownMsgIds.add(msg.id);ping();
 }
 async function sendMsg(){
   const text=$('msg-input').value.trim();if(!text)return;if(!currentChatId||!canPostHere())return alert(t('cannot_send'));if(currentConvo?.settings?.slowMode){const last=(DB.chats[currentChatId]||[]).filter(m=>m.from===DB.session&&!m.system).at(-1);const wait=currentConvo.settings.slowMode*1000-(Date.now()-(last?.ts||0));if(wait>0)return alert('Медленный режим: подождите '+Math.ceil(wait/1000)+' сек.');}if(currentConvo?.settings?.links===false&&/https?:\/\//i.test(text))return alert('Отправка ссылок отключена администратором');
@@ -875,6 +973,39 @@ async function silentSend(){
   $('msg-input').value='';cancelReply();renderMessages();
 }
 function closeSendModal(){$('send-modal').classList.remove('open');}
+
+/* ---------- TTL picker ---------- */
+function openTTLPicker(){
+  const host = $('ttl-options');
+  host.innerHTML = TTL_OPTIONS.map(opt => `
+    <button class="ttl-option ${selectedTTL === opt.value ? 'active' : ''}"
+            data-ttl="${opt.value}"
+            onclick="setTTL(${opt.value})">${opt.label}</button>
+  `).join('');
+  $('ttl-modal').classList.add('open');
+}
+function setTTL(value){
+  selectedTTL = value;
+  $('ttl-modal').classList.remove('open');
+  const btn = $('btn-send');
+  if (btn) {
+    btn.classList.toggle('ttl-active', value > 0);
+    if (value > 0) btn.setAttribute('data-ttl', formatTTL(value));
+    else btn.removeAttribute('data-ttl');
+  }
+}
+function tickTTLBadges(){
+  document.querySelectorAll('.ttl-badge[data-ttl-for]').forEach(el => {
+    const mid = el.getAttribute('data-ttl-for');
+    const msgs = DB.chats[currentChatId] || [];
+    const m = msgs.find(x => x.id === mid);
+    if (!m || !m.ttl) { el.remove(); return; }
+    const rem = ttlRemaining(m);
+    if (rem <= 0) { el.textContent = '⏱ 0с'; el.classList.add('urgent'); return; }
+    el.textContent = '⏱ ' + formatTTL(rem);
+    el.classList.toggle('urgent', rem < 5000);
+  });
+}
 
 /* ---------- QR ---------- */
 function showQR(userId){
@@ -942,6 +1073,38 @@ function saveRecording(){
 (function bindHolds(){
   function bind(btn,mode){if(!btn)return;btn.addEventListener('pointerdown',async e=>{e.preventDefault();recPointerHeld=true;try{btn.setPointerCapture?.(e.pointerId);}catch(_){}if(mode==='voice')await startVoiceRec();else await startVideoRec();});btn.addEventListener('pointerup',()=>{recPointerHeld=false;if(mediaRecorder&&mediaRecorder.state==='recording')stopRecording();});btn.addEventListener('pointercancel',()=>{recPointerHeld=false;if(mediaRecorder&&mediaRecorder.state==='recording')cancelRecording();else if(recStream)cleanupRec();});btn.addEventListener('lostpointercapture',()=>{if(recPointerHeld){recPointerHeld=false;if(mediaRecorder&&mediaRecorder.state==='recording')stopRecording();}});}
   bind($('btn-voice'),'voice');bind($('btn-video'),'video');
+})();
+
+/* ---------- Long press на «Отправить» → TTL picker ---------- */
+(function bindSendLongPress(){
+  const btn = $('btn-send');
+  if (!btn) return;
+  let pressTimer = null;
+  let longPressed = false;
+  const LONG_PRESS_MS = 500;
+
+  const start = (e) => {
+    if (e.button && e.button !== 0) return;
+    longPressed = false;
+    clearTimeout(pressTimer);
+    pressTimer = setTimeout(() => {
+      longPressed = true;
+      try { navigator.vibrate?.(30); } catch(_) {}
+      openTTLPicker();
+    }, LONG_PRESS_MS);
+  };
+  const cancel = () => { clearTimeout(pressTimer); pressTimer = null; };
+
+  btn.addEventListener('pointerdown', start);
+  btn.addEventListener('pointerup', cancel);
+  btn.addEventListener('pointerleave', cancel);
+  btn.addEventListener('pointercancel', cancel);
+
+  btn.addEventListener('click', (e) => {
+    if (longPressed) { e.preventDefault(); e.stopPropagation(); longPressed = false; return; }
+    sendMsg();
+  });
+  btn.removeAttribute('onclick');
 })();
 
 /* ---------- Reply / Edit / Delete / Reactions ---------- */
@@ -1024,7 +1187,8 @@ async function saveToSaved(mid){
     forwarded: true,
     forwardedFrom: src.from,
     forwardedAt: src.ts,
-    replyTo: null, edited: false, deletedForAll: false, deletedFor: [], reactions: {}
+    replyTo: null, edited: false, deletedForAll: false, deletedFor: [], reactions: {},
+    ttl: 0 // в Избранном нет TTL
   };
   delete copy.system;
   await pushMessage(savedChatId(), copy);
@@ -1097,17 +1261,58 @@ async function sendPoll(){
   if(question.length<2)return alert('Введите вопрос опроса');
   if(options.length<2)return alert('Добавьте минимум два непустых варианта');
   if(!currentChatId||!canPostHere())return alert(t('cannot_send'));
-  await pushMessage(currentChatId,{id:'m'+Date.now(),from:DB.session,text:'',ts:Date.now(),reactions:{},poll:{question,options,multiple:$('poll-multiple').checked,votes:{}}});
+  await pushMessage(currentChatId,{id:'m'+Date.now(),from:DB.session,text:'',ts:Date.now(),reactions:{},poll:{question,options,multiple:$('poll-multiple').checked,votes:{},ownerId:DB.session,ended:false,endedAt:null}});
   closePollComposer();renderMessages();
 }
 async function votePoll(mid,index){
-  const msgs=DB.chats[currentChatId]||[];const stored=msgs.find(x=>x.id===mid);if(!stored)return;
-  const m=await decryptMessageFields(stored);if(!m.poll||index<0||index>=m.poll.options.length)return;
-  m.poll.votes=m.poll.votes||{};const old=m.poll.votes[DB.session]||[];
-  if(m.poll.multiple){m.poll.votes[DB.session]=old.includes(index)?old.filter(x=>x!==index):[...old,index];}
-  else{m.poll.votes[DB.session]=old.includes(index)?[]:[index];}
-  const replacement=(DB.encryption==='1'||DB.encryptedChats?.[currentChatId]==='1')?await encryptMessageFields(m):m;
-  const list=DB.chats;list[currentChatId]=list[currentChatId].map(x=>x.id===mid?replacement:x);DB.chats=list;await DB.flush();renderMessages();
+  const msgs = DB.chats[currentChatId] || [];
+  const stored = msgs.find(x => x.id === mid);
+  if (!stored) return;
+  const m = await decryptMessageFields(stored);
+  if (!m.poll) return;
+  if (m.poll.ended) return alert('Опрос завершён — голоса больше не принимаются.');
+  if (index < 0 || index >= m.poll.options.length) return;
+  m.poll.votes = m.poll.votes || {};
+  const old = m.poll.votes[DB.session] || [];
+  if (!m.poll.multiple && old.length > 0) return alert('Вы уже проголосовали. Изменить голос нельзя.');
+  if (m.poll.multiple) {
+    m.poll.votes[DB.session] = old.includes(index)
+      ? old.filter(x => x !== index)
+      : [...old, index];
+  } else {
+    m.poll.votes[DB.session] = [index];
+  }
+  const replacement = (DB.encryption === '1' || DB.encryptedChats?.[currentChatId] === '1')
+    ? await encryptMessageFields(m) : m;
+  const list = DB.chats;
+  list[currentChatId] = list[currentChatId].map(x => x.id === mid ? replacement : x);
+  DB.chats = list;
+  await DB.flush();
+  renderMessages();
+}
+async function endPoll(mid){
+  const msgs = DB.chats[currentChatId] || [];
+  const stored = msgs.find(x => x.id === mid);
+  if (!stored) return;
+  const m = await decryptMessageFields(stored);
+  if (!m.poll) return;
+  if (m.from !== DB.session) return alert('Только автор опроса может его завершить.');
+  if (m.poll.ended) return;
+  if (!confirm('Завершить опрос? После этого голоса нельзя будет изменить.')) return;
+  m.poll.ended = true;
+  m.poll.endedAt = Date.now();
+  const replacement = (DB.encryption === '1' || DB.encryptedChats?.[currentChatId] === '1')
+    ? await encryptMessageFields(m) : m;
+  const list = DB.chats;
+  list[currentChatId] = list[currentChatId].map(x => x.id === mid ? replacement : x);
+  DB.chats = list;
+  await DB.flush();
+  renderMessages();
+}
+function togglePollResults(mid){
+  if (pollShowResults.has(mid)) pollShowResults.delete(mid);
+  else pollShowResults.add(mid);
+  renderMessages();
 }
 
 /* ---------- История аватарок ---------- */
@@ -1168,7 +1373,6 @@ function attachContact() {
   }
   $('contact-picker-modal').classList.add('open');
 }
-
 async function sendContact(userId) {
   $('contact-picker-modal').classList.remove('open');
   const u = DB.users.find(x => x.id === userId);
@@ -1184,14 +1388,12 @@ async function sendContact(userId) {
   });
   renderMessages();
 }
-
 function attachLocation() {
   closeAttach();
   $('loc-lat').value = '';
   $('loc-lon').value = '';
   $('location-modal').classList.add('open');
 }
-
 function getMyLocation() {
   if (!navigator.geolocation) return alert('Геолокация не поддерживается браузером.');
   navigator.geolocation.getCurrentPosition(
@@ -1202,7 +1404,6 @@ function getMyLocation() {
     () => alert('Не удалось получить геолокацию. Введите координаты вручную.')
   );
 }
-
 async function sendCustomLocation() {
   const lat = $('loc-lat').value.trim();
   const lon = $('loc-lon').value.trim();
@@ -1250,7 +1451,6 @@ async function collectMedia(cid){
   media.sort((a,b)=>b.ts-a.ts); voice.sort((a,b)=>b.ts-a.ts); files.sort((a,b)=>b.ts-a.ts); links.sort((a,b)=>b.ts-a.ts);
   return { media, voice, files, links };
 }
-
 function switchMediaCat(cat){
   profileMediaCat = cat;
   ['media','voice','files','links'].forEach(c=>{const el = $('mcat-'+c);if(el) el.classList.toggle('active', c===cat);});
@@ -1259,7 +1459,6 @@ function switchMediaCat(cat){
   else { grid.style.display='grid'; linksList.style.display='none'; }
   renderProfileMedia();
 }
-
 async function renderProfileMedia(){
   const cid = currentConvo ? currentConvo.id : chatIdWith(currentOtherId);
   const data = await collectMedia(cid);
@@ -1310,29 +1509,19 @@ function openProfile(uid){
   const mediaCats = $('media-cats');
   const mediaGrid = $('media-grid');
   const linksList = $('links-list');
-
   if (qrBtn)   qrBtn.style.display   = isSelf ? 'inline-flex' : 'none';
   if (nickBtn) nickBtn.style.display = isSelf ? 'inline-flex' : 'none';
   if (chatBtn) chatBtn.style.display = isSelf ? 'none' : 'inline-flex';
-
   if (mediaCats) mediaCats.style.display = isSelf ? 'none' : 'flex';
   if (mediaGrid) mediaGrid.style.display = isSelf ? 'none' : 'grid';
   if (linksList && isSelf) linksList.style.display = 'none';
-
   if(!isSelf) renderProfileMedia();
-
   $('convo-settings').style.display = 'none';
   $('convo-settings').innerHTML = '';
-
   if (isDesktop()) { const el=$('scr-profile'); if(el) el.classList.add('active'); }
   else { showScreen('scr-profile'); }
 }
-
-function openMyProfile(){
-  if(!DB.session) return;
-  openProfile(DB.session);
-}
-
+function openMyProfile(){ if(!DB.session) return; openProfile(DB.session); }
 function openConvoProfile(cid){
   const c = DB.convos.find(x=>x.id===cid);
   if(!c) return;
@@ -1384,7 +1573,6 @@ function openSettings(){
   if (isDesktop()) { const el=$('scr-settings'); if(el) el.classList.add('active'); }
   else { showScreen('scr-settings'); }
 }
-
 async function saveProfile(){
   err('set-profile-err','');
   const u = me(); if(!u) return;
@@ -1394,14 +1582,12 @@ async function saveProfile(){
   if(name.length < 1) return err('set-profile-err', t('name_req'));
   if(nick.length < 3 || !/^[a-z0-9_\.]+$/.test(nick)) return err('set-profile-err', t('nick_err'));
   if(DB.users.some(x=>x.id!==u.id && x.nick===nick)) return err('set-profile-err', t('nick_taken'));
-  const users = DB.users;
-  const acc = users.find(x=>x.id===u.id);
+  const users = DB.users; const acc = users.find(x=>x.id===u.id);
   acc.name = name; acc.nick = nick; acc.about = about;
   DB.users = users; await DB.flush();
   alert(t('saved'));
   $('drawer-nick').textContent = '@'+nick;
 }
-
 async function changeContact(){
   err('set-contact-err','');
   const u = me(); if(!u) return;
@@ -1426,7 +1612,6 @@ async function changeContact(){
   contactCodeState = null;
   alert(t('contact_changed'));
 }
-
 async function changePassword(){
   err('set-pass-err','');
   const u = me(); if(!u) return;
@@ -1441,7 +1626,6 @@ async function changePassword(){
   DB.users = users; await DB.flush();
   err('set-pass-err',''); alert(t('pass_changed'));
 }
-
 function setPrivacy(k, v){
   const u = me(); if(!u) return;
   const users = DB.users; const acc = users.find(x=>x.id===u.id);
@@ -1541,14 +1725,34 @@ function toggleDrawer(){
 
 /* ---------- Таймеры ---------- */
 function startTimers(){
-  if(incomingTimer) clearInterval(incomingTimer);
-  incomingTimer = setInterval(async ()=>{
+  if (incomingTimer) clearInterval(incomingTimer);
+  incomingTimer = setInterval(async () => {
     ping();
     await processScheduled();
-    if(currentChatId) renderMessages();
+    await expireMessages();
+    tickTTLBadges();
     renderList();
     updateTabBadge();
-  }, 5000);
+  }, 1000);
+}
+
+/* ---------- Автоудаление по TTL ---------- */
+async function expireMessages(){
+  let changed = false;
+  const chats = DB.chats;
+  for (const [cid, msgs] of Object.entries(chats)) {
+    const filtered = msgs.filter(m => !(m.ttl && !m.deletedForAll && messageIsExpired(m)));
+    if (filtered.length !== msgs.length) {
+      chats[cid] = filtered;
+      changed = true;
+    }
+  }
+  if (changed) {
+    DB.chats = chats;
+    await DB.flush();
+    if (currentChatId) renderMessages();
+    renderList();
+  }
 }
 
 /* ---------- Лайтбокс ---------- */
@@ -1587,7 +1791,7 @@ function downloadMedia(){
 }
 function findInChat(){ closeLightbox(); }
 
-/* ---------- Resize desktop <-> mobile ---------- */
+/* ---------- Resize ---------- */
 window.addEventListener('resize', () => {
   if (!DB.session) {
     document.body.classList.remove('app-ready', 'chat-open');
@@ -1619,11 +1823,19 @@ window.addEventListener('resize', () => {
    ============================================================ */
 (async function init(){
   await DB.init();
+  applyTheme();
+  applyMute();
+  applyFontSize();
+  applyWallpaper();
+  setLanguage(DB.language || 'ru');
+
   if (DB.session && DB.users.find(u => u.id === DB.session && !u.deleted)) {
     await initEncryption(me()?.pass || '');
     await enterApp();
   } else {
-    document.body.classList.remove('app-ready');
+    DB.session = null;
+    localStorage.removeItem('ml_session_fallback');
+    document.body.classList.remove('app-ready','chat-open');
     showScreen('scr-login');
   }
 })();
