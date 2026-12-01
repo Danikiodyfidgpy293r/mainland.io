@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mainland — вход</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="lang-switch">
+      <button class="lang-btn" data-lang="ru" onclick="setLanguage('ru')">RU</button>
+      <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
+    </div>
+    <h1 data-i18n="login_title">Вход в Mainland</h1>
+
+    <div id="auth-login">
+      <div class="phone-row">
+        <button class="country-btn" onclick="showCountryPicker()">
+          <span id="country-flag">🇷🇺</span><span id="country-code">+7</span>
+        </button>
+        <input id="login-phone" inputmode="tel" data-i18n-ph="login_hint">
+      </div>
+      <button class="btn-primary" onclick="doLogin()" data-i18n="cont">Продолжить</button>
+      <button class="btn-link" onclick="showQR()" data-i18n="or_qr">или войдите по QR-коду</button>
+      <p class="link" onclick="showReg()" data-i18n="to_reg">Регистрация</p>
+    </div>
+
+    <div id="auth-reg" class="hidden">
+      <h2 data-i18n="reg_title">Регистрация</h2>
+      <div class="reg-step" id="reg-step1">
+        <p class="muted" data-i18n="reg_step1">Шаг 1. Телефон</p>
+        <div class="phone-row">
+          <button class="country-btn" onclick="showCountryPicker()">
+            <span id="country-flag">🇷🇺</span><span id="country-code">+7</span>
+          </button>
+          <input id="reg-phone" inputmode="tel" data-i18n-ph="login_hint">
+        </div>
+        <button class="btn-primary" onclick="getRegCode()" data-i18n="get_code">Получить код</button>
+      </div>
+      <div class="reg-step hidden" id="reg-step2">
+        <p class="muted" data-i18n="reg_step2">Шаг 2. Код из SMS</p>
+        <input id="reg-code" inputmode="numeric" maxlength="5" data-i18n-ph="enter_code">
+        <p class="muted small" data-i18n="code_hint">Демо-код: 12345</p>
+        <button class="btn-primary" onclick="checkRegCode()" data-i18n="check">Проверить</button>
+      </div>
+      <div class="reg-step hidden" id="reg-step3">
+        <p class="muted" data-i18n="reg_step3">Шаг 3. Как вас зовут</p>
+        <input id="reg-name" data-i18n-ph="name_ph">
+        <button class="btn-primary" onclick="finishReg()" data-i18n="finish">Готово</button>
+      </div>
+      <p class="link" onclick="showLogin()" data-i18n="have_acc">Уже есть аккаунт? Войти</p>
+    </div>
+
+    <div id="auth-qr" class="hidden">
+      <h2 data-i18n="qr_title">QR-вход</h2>
+      <p class="muted" data-i18n="qr_hint">Отсканируйте код на другом устройстве</p>
+      <div id="qr-container"></div>
+      <p id="qr-status" class="muted"></p>
+      <div class="modal-foot">
+        <button onclick="hideQR()" data-i18n="back">Назад</button>
+        <button class="btn-primary" onclick="initQRLogin()" data-i18n="qr_refresh">Обновить</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="country-modal" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-head"><h3 data-i18n="code_picker">Выбор страны</h3><button class="x" onclick="closeCountryPicker()">✕</button></div>
+    <input id="country-search" oninput="filterCountries()" data-i18n-ph="search_country">
+    <div id="countries-list" class="countries-list"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+<script src="i18n.js"></script>
+<script src="qr.js"></script>
+<script src="auth.js"></script>
+</body>
+</html>

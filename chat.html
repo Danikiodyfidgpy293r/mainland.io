@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mainland — чат</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <header class="side-head">
+      <b>Mainland</b>
+      <button id="profile-btn" onclick="showProfile()" title="Профиль">👤</button>
+    </header>
+    <input id="chat-search" data-i18n-ph="search_chats" oninput="renderChatList()">
+    <div id="chat-list"></div>
+    <button id="btn-poll" onclick="openPollModal()">📊 <span data-i18n="new_poll">Новый опрос</span></button>
+  </aside>
+
+  <main id="chat-window">
+    <header id="cw-header">
+      <button class="btn-back" onclick="closeChatWindow()">‹</button>
+      <b id="cw-title">—</b>
+    </header>
+    <div id="messages"></div>
+
+    <div id="sticker-panel" class="hidden"></div>
+
+    <div class="composer">
+      <div id="ttl-chip" class="hidden"></div>
+      <div class="composer-row">
+        <button id="btn-attach" onclick="document.getElementById('file-input').click()" title="Файл">📎</button>
+        <button id="btn-sticker" onclick="toggleStickerPanel()" title="Стикеры">😊</button>
+        <textarea id="msg-input" rows="1" data-i18n-ph="type_msg"></textarea>
+        <button id="btn-voice" title="Голосовое (зажать)">🎤</button>
+        <button id="btn-video" title="Видео-кружок (зажать)">🎥</button>
+        <button id="btn-send" title="Тап — отправить, долгое нажатие — таймер">➤</button>
+      </div>
+    </div>
+
+    <div id="dropzone" class="dropzone"><div>📥 <span data-i18n="drag_here">Отпустите файл, чтобы отправить</span></div></div>
+  </main>
+</div>
+
+<!-- Оверлей записи -->
+<div id="rec-overlay" class="rec-overlay hidden">
+  <span id="rec-dot">●</span>
+  <span id="rec-timer">0:00</span>
+  <span id="rec-paused-lbl" class="hidden" data-i18n="rec_paused">Пауза</span>
+  <span id="rec-hint">← смахните для отмены</span>
+  <button id="rec-pause" onclick="toggleRecPause()">⏸</button>
+  <button id="rec-send" class="hidden" onclick="sendRecNow()"><span data-i18n="rec_send">Отправить</span></button>
+</div>
+
+<!-- Меню таймера самоуничтожения -->
+<div id="ttl-menu" class="ttl-menu hidden">
+  <div onclick="setTtl(0)" data-i18n="ttl_none">Без таймера</div>
+  <div onclick="setTtl(20)" data-i18n="ttl_20s">20 сек</div>
+  <div onclick="setTtl(60)" data-i18n="ttl_1m">1 мин</div>
+  <div onclick="setTtl(300)" data-i18n="ttl_5m">5 мин</div>
+  <div onclick="setTtl(3600)" data-i18n="ttl_1h">1 час</div>
+  <div onclick="setTtl(86400)" data-i18n="ttl_1d">1 день</div>
+</div>
+
+<!-- Профиль -->
+<div id="profile-modal" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-head"><h3 data-i18n="profile">Профиль</h3><button class="x" onclick="closeProfile()">✕</button></div>
+    <div class="pf-row">
+      <div id="pf-ava" class="ava"></div>
+      <div><b id="pf-name"></b><br><span id="pf-phone" class="muted"></span></div>
+    </div>
+    <div class="pf-actions">
+      <button onclick="showDevices()" data-i18n="devices_title">💻 Подключённые устройства</button>
+      <button id="pf-logout-direct" onclick="doLogout()" data-i18n="logout">Выйти</button>
+      <button id="pf-more" class="hidden" onclick="toggleMoreMenu(event)">⋯ <span data-i18n="menu_more">Ещё</span></button>
+      <div id="more-menu" class="more-menu hidden">
+        <div onclick="toast(t('settings'))" data-i18n="settings">Настройки</div>
+        <div onclick="showDevices()" data-i18n="devices_title">💻 Подключённые устройства</div>
+        <div class="danger" onclick="doLogout()" data-i18n="logout">Выйти</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Устройства -->
+<div id="devices-modal" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-head"><h3 data-i18n="devices_title">💻 Подключённые устройства</h3><button class="x" onclick="closeDevices()">✕</button></div>
+    <div id="devices-list"></div>
+  </div>
+</div>
+
+<!-- Опрос -->
+<div id="poll-modal" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-head"><h3 data-i18n="new_poll">Новый опрос</h3><button class="x" onclick="closePollModal()">✕</button></div>
+    <input id="poll-q" data-i18n-ph="poll_q" placeholder="Вопрос">
+    <div id="poll-opts"></div>
+    <button class="btn-link" onclick="addPollOption()" data-i18n="poll_add_opt">＋ вариант</button>
+    <div class="modal-foot"><button onclick="closePollModal()" data-i18n="cancel">Отмена</button>
+      <button class="btn-primary" onclick="createPoll()" data-i18n="poll_create">Создать</button></div>
+  </div>
+</div>
+
+<!-- Лайтбокс -->
+<div id="lightbox" class="lightbox">
+  <button class="lb-nav lb-l" onclick="lbPrev()">‹</button>
+  <img id="lb-img" src="" alt="photo">
+  <button class="lb-nav lb-r" onclick="lbNext()">›</button>
+  <button class="lb-edit" onclick="lbEdit()">✏️</button>
+  <button class="lb-close" onclick="closeLightbox()">✕</button>
+</div>
+
+<div id="ctx-menu" class="ctx-menu hidden"></div>
+<div id="toast" class="toast"></div>
+<input type="file" id="file-input" multiple hidden>
+
+<script src="i18n.js"></script>
+<script src="stickers.js"></script>
+<script src="editor.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
